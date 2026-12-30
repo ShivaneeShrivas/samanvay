@@ -1,0 +1,2846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Samanvay Exchange</title>
+<meta name="claude:search" content="An animated prototype of an industrial by-product exchange. A buyer posts a conditional order, factories' waste lots are matched and blended, proved, priced, shipped truck by truck and watched for drift. All data is demo data.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Light "engineering drawing" world: navy ink, molten orange for actions, green for proven. Layout: station rail, one station at a time, gate ticket on the side. */
+:root{color-scheme:dark;--bg:#0b0f1d;--card:#141a2e;--field:#0f1426;--ink:#eef1fb;--mute:#9aa6c9;--line:#2b3557;--navy:#27386f;--hot:#f47a2c;--ok:#35c98a;--warn:#ffc24d;--bad:#ff5c7a;--flow:#4cb8f5;--sand:#d9ae63;
+--disp:"Bricolage Grotesque",system-ui,sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg) linear-gradient(rgba(120,140,200,.08) 1px,transparent 1px) 0 0/100% 32px;color:var(--ink);font:15px/1.55 var(--body)}
+h1,h2,h3{font-family:var(--disp);line-height:1.15;margin:0;text-wrap:balance}
+h2{font-size:clamp(1.5rem,3.4vw,2.1rem)}h3{font-size:1.02rem}
+p{margin:.35em 0}
+.mute{color:var(--mute)}.small{font-size:12.5px}.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+button{font:600 14px var(--body);background:var(--field);color:var(--ink);border:1.5px solid var(--line);border-radius:9px;padding:9px 14px;cursor:pointer;transition:transform .12s,border-color .12s}
+button:hover:not(:disabled){border-color:var(--hot);transform:translateY(-1px)}
+button.go{background:var(--hot);border-color:var(--hot);color:#1d0d02}
+button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+button:disabled{opacity:.42;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--flow);outline-offset:2px}
+label{display:block;font-size:12.5px;color:var(--mute);margin:10px 0 2px}
+label b{color:var(--ink);font-family:var(--mono)}
+input[type=range]{width:100%;accent-color:var(--hot)}
+input[type=text],input[type=number],select,textarea{width:100%;font:14px var(--body);color:var(--ink);background:var(--field);border:1.5px solid var(--line);border-radius:8px;padding:7px}
+textarea{font:11px var(--mono);min-height:70px}
+.chk{display:flex;gap:8px;align-items:flex-start;color:var(--ink);font-size:13.5px;margin:7px 0}
+.chk input{accent-color:var(--hot);width:16px;height:16px;flex:none;margin-top:3px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(12,minmax(0,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+.c3{grid-column:span 3}.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c7{grid-column:span 7}.c8{grid-column:span 8}.c12{grid-column:span 12}
+.dark{background:var(--navy);color:#fff;border-color:var(--navy)}.dark .mute{color:#c3ccee}
+.tag{display:inline-block;font:600 10px var(--mono);border:1px solid currentColor;border-radius:4px;padding:0 5px;vertical-align:middle;color:var(--warn)}
+.tag.sim{color:var(--flow)}.tag.prop{color:#c39bff}
+.pill{display:inline-block;font:600 12px var(--body);border-radius:99px;padding:1px 10px;background:#232c4a;color:var(--mute);white-space:nowrap}
+.pill.ok{background:#11362a;color:var(--ok)}.pill.warn{background:#3a2d0e;color:var(--warn)}.pill.bad{background:#41172a;color:var(--bad)}
+.big{font:600 1.75rem var(--mono);letter-spacing:-.03em;line-height:1.15}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-size:11.5px;color:var(--mute)}td.n,th.n{text-align:right;font-family:var(--mono)}
+svg{display:block;width:100%;height:auto}svg text{fill:var(--ink);font-family:var(--body)}
+.flow{stroke-dasharray:7 9;animation:dash 1s linear infinite}@keyframes dash{to{stroke-dashoffset:-32}}
+@keyframes pop{from{transform:scale(.6);opacity:.2}}
+.pop{transform-box:fill-box;transform-origin:center;animation:pop .45s cubic-bezier(.3,1.6,.6,1)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:860px){.grid>*{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<style>
+.top{max-width:1220px;margin:0 auto;padding:16px 16px 8px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+.brand{font:800 1.9rem var(--disp);letter-spacing:-.02em}.brand span{color:var(--hot)}
+.rail{position:sticky;top:0;z-index:20;background:rgba(11,15,29,.95);border-bottom:1px solid var(--line)}
+.rail div{max-width:1220px;margin:0 auto;padding:8px 16px;display:flex;gap:4px;overflow-x:auto}
+.rail button{white-space:nowrap;padding:6px 11px;font-size:13px;border-radius:99px}
+.rail button b{font-family:var(--mono);margin-right:6px;color:var(--hot)}.rail button.on b{color:#ffb483}.rail button.done b{color:var(--ok)}
+.shell{max-width:1220px;margin:0 auto;padding:16px 16px 150px;display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:16px;align-items:start}
+.ticket{position:sticky;top:62px}
+.gate{display:flex;gap:9px;align-items:center;font-size:13px;padding:6px 0;position:relative}
+.gate i{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);flex:none;font:700 11px/14px var(--mono);text-align:center;font-style:normal;background:var(--field)}
+.gate.ok i{background:var(--ok);border-color:var(--ok);color:#fff}.gate.bad i{background:var(--bad);border-color:var(--bad);color:#fff}
+@media(max-width:980px){.shell{grid-template-columns:minmax(0,1fr)}.ticket{position:static}#gates{display:flex;flex-wrap:wrap;column-gap:14px}}
+.view>h2{margin-bottom:2px}.sep{align-self:center;font-size:11px;color:var(--mute);padding:0 4px 0 12px;white-space:nowrap;border-left:2px solid var(--line)}
+.msg{max-width:85%;padding:8px 12px;border-radius:12px;margin:6px 0;background:var(--field);border:1px solid var(--line)}.msg.me{margin-left:auto;background:var(--navy)}.lead{max-width:70ch;color:var(--mute);margin:0 0 14px}
+#cap{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;width:min(680px,calc(100% - 24px));z-index:40;background:var(--navy);color:#fff;border-radius:14px;padding:12px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 14px 40px rgba(0,0,0,.6);border:1px solid #47599c}
+#cap svg{width:42px;flex:none}#cap button{padding:6px 11px}
+[hidden]{display:none!important}
+</style>
+<header class="top">
+  <div>
+    <div class="brand">SAMAN<span>VAY</span></div>
+    <div class="small mute">The proof-to-production exchange · Team Cortex, IIT Kanpur · <b>Demo data, no real trade, lab or regulator</b></div>
+  </div>
+  <div class="row">
+    <button id="mSand" class="on">Foundry sand</button><button id="mAsh">Fly ash</button>
+    <label for="role" style="margin:0">View as</label><select id="role" style="width:auto"><option value="all">Everyone</option><option value="f">Foundry</option><option value="b">Buyer</option><option value="l">Lab</option></select><button id="auto" class="go">▶ Play guided demo</button><button id="reset">Reset</button>
+  </div>
+</header>
+<nav class="rail"><div id="nav"></div></nav>
+<div class="shell">
+<main><section id="roleBox" class="card" style="margin-bottom:14px" hidden></section><div id="main"></div></main>
+<aside class="card ticket">
+  <h3>Deal gates</h3>
+  <p class="small mute">A truck moves only when every gate is green.</p>
+  <div id="gates"></div>
+  <div style="border-top:1px dashed var(--line);margin-top:8px;padding-top:8px">
+    <div class="small mute">Accepted by buyer (demo)</div><div class="big" id="tAcc">0 t</div>
+    <div class="small mute">Real-world loads so far</div><div class="big" style="color:var(--mute)">0 t</div>
+  </div>
+</aside>
+</div>
+<div id="cap" hidden>
+  <svg viewBox="0 0 64 70" aria-hidden="true"><path d="M12 30Q14 14 33 15Q55 17 56 40Q57 62 34 64Q9 65 8 47Q7 37 12 30Z" fill="#e8c58b"/><path d="M13 22Q16 4 33 4T53 22Z" fill="#ffc94a"/><rect x="9" y="20" width="48" height="6" rx="3" fill="#ff8a3d"/><circle cx="25" cy="38" r="8" fill="#fff"/><circle cx="43" cy="38" r="7" fill="#fff"/><circle cx="27" cy="39" r="3.5" fill="#14204a"/><circle cx="42" cy="37" r="3" fill="#14204a"/><path d="M25 51Q33 59 43 50" stroke="#14204a" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+  <div id="capText" style="flex:1;font-size:13.5px" aria-live="polite"></div>
+  <button id="stop">Stop</button>
+</div>
+<script>/* qrcode-generator 1.4.4, (c) Kazuhiko Arase, MIT licence */
+//---------------------------------------------------------------------
+//
+// QR Code Generator for JavaScript
+//
+// Copyright (c) 2009 Kazuhiko Arase
+//
+// URL: http://www.d-project.com/
+//
+// Licensed under the MIT license:
+//  http://www.opensource.org/licenses/mit-license.php
+//
+// The word 'QR Code' is registered trademark of
+// DENSO WAVE INCORPORATED
+//  http://www.denso-wave.com/qrcode/faqpatent-e.html
+//
+//---------------------------------------------------------------------
+
+var qrcode = function() {
+
+  //---------------------------------------------------------------------
+  // qrcode
+  //---------------------------------------------------------------------
+
+  /**
+   * qrcode
+   * @param typeNumber 1 to 40
+   * @param errorCorrectionLevel 'L','M','Q','H'
+   */
+  var qrcode = function(typeNumber, errorCorrectionLevel) {
+
+    var PAD0 = 0xEC;
+    var PAD1 = 0x11;
+
+    var _typeNumber = typeNumber;
+    var _errorCorrectionLevel = QRErrorCorrectionLevel[errorCorrectionLevel];
+    var _modules = null;
+    var _moduleCount = 0;
+    var _dataCache = null;
+    var _dataList = [];
+
+    var _this = {};
+
+    var makeImpl = function(test, maskPattern) {
+
+      _moduleCount = _typeNumber * 4 + 17;
+      _modules = function(moduleCount) {
+        var modules = new Array(moduleCount);
+        for (var row = 0; row < moduleCount; row += 1) {
+          modules[row] = new Array(moduleCount);
+          for (var col = 0; col < moduleCount; col += 1) {
+            modules[row][col] = null;
+          }
+        }
+        return modules;
+      }(_moduleCount);
+
+      setupPositionProbePattern(0, 0);
+      setupPositionProbePattern(_moduleCount - 7, 0);
+      setupPositionProbePattern(0, _moduleCount - 7);
+      setupPositionAdjustPattern();
+      setupTimingPattern();
+      setupTypeInfo(test, maskPattern);
+
+      if (_typeNumber >= 7) {
+        setupTypeNumber(test);
+      }
+
+      if (_dataCache == null) {
+        _dataCache = createData(_typeNumber, _errorCorrectionLevel, _dataList);
+      }
+
+      mapData(_dataCache, maskPattern);
+    };
+
+    var setupPositionProbePattern = function(row, col) {
+
+      for (var r = -1; r <= 7; r += 1) {
+
+        if (row + r <= -1 || _moduleCount <= row + r) continue;
+
+        for (var c = -1; c <= 7; c += 1) {
+
+          if (col + c <= -1 || _moduleCount <= col + c) continue;
+
+          if ( (0 <= r && r <= 6 && (c == 0 || c == 6) )
+              || (0 <= c && c <= 6 && (r == 0 || r == 6) )
+              || (2 <= r && r <= 4 && 2 <= c && c <= 4) ) {
+            _modules[row + r][col + c] = true;
+          } else {
+            _modules[row + r][col + c] = false;
+          }
+        }
+      }
+    };
+
+    var getBestMaskPattern = function() {
+
+      var minLostPoint = 0;
+      var pattern = 0;
+
+      for (var i = 0; i < 8; i += 1) {
+
+        makeImpl(true, i);
+
+        var lostPoint = QRUtil.getLostPoint(_this);
+
+        if (i == 0 || minLostPoint > lostPoint) {
+          minLostPoint = lostPoint;
+          pattern = i;
+        }
+      }
+
+      return pattern;
+    };
+
+    var setupTimingPattern = function() {
+
+      for (var r = 8; r < _moduleCount - 8; r += 1) {
+        if (_modules[r][6] != null) {
+          continue;
+        }
+        _modules[r][6] = (r % 2 == 0);
+      }
+
+      for (var c = 8; c < _moduleCount - 8; c += 1) {
+        if (_modules[6][c] != null) {
+          continue;
+        }
+        _modules[6][c] = (c % 2 == 0);
+      }
+    };
+
+    var setupPositionAdjustPattern = function() {
+
+      var pos = QRUtil.getPatternPosition(_typeNumber);
+
+      for (var i = 0; i < pos.length; i += 1) {
+
+        for (var j = 0; j < pos.length; j += 1) {
+
+          var row = pos[i];
+          var col = pos[j];
+
+          if (_modules[row][col] != null) {
+            continue;
+          }
+
+          for (var r = -2; r <= 2; r += 1) {
+
+            for (var c = -2; c <= 2; c += 1) {
+
+              if (r == -2 || r == 2 || c == -2 || c == 2
+                  || (r == 0 && c == 0) ) {
+                _modules[row + r][col + c] = true;
+              } else {
+                _modules[row + r][col + c] = false;
+              }
+            }
+          }
+        }
+      }
+    };
+
+    var setupTypeNumber = function(test) {
+
+      var bits = QRUtil.getBCHTypeNumber(_typeNumber);
+
+      for (var i = 0; i < 18; i += 1) {
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+        _modules[Math.floor(i / 3)][i % 3 + _moduleCount - 8 - 3] = mod;
+      }
+
+      for (var i = 0; i < 18; i += 1) {
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+        _modules[i % 3 + _moduleCount - 8 - 3][Math.floor(i / 3)] = mod;
+      }
+    };
+
+    var setupTypeInfo = function(test, maskPattern) {
+
+      var data = (_errorCorrectionLevel << 3) | maskPattern;
+      var bits = QRUtil.getBCHTypeInfo(data);
+
+      // vertical
+      for (var i = 0; i < 15; i += 1) {
+
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+
+        if (i < 6) {
+          _modules[i][8] = mod;
+        } else if (i < 8) {
+          _modules[i + 1][8] = mod;
+        } else {
+          _modules[_moduleCount - 15 + i][8] = mod;
+        }
+      }
+
+      // horizontal
+      for (var i = 0; i < 15; i += 1) {
+
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+
+        if (i < 8) {
+          _modules[8][_moduleCount - i - 1] = mod;
+        } else if (i < 9) {
+          _modules[8][15 - i - 1 + 1] = mod;
+        } else {
+          _modules[8][15 - i - 1] = mod;
+        }
+      }
+
+      // fixed module
+      _modules[_moduleCount - 8][8] = (!test);
+    };
+
+    var mapData = function(data, maskPattern) {
+
+      var inc = -1;
+      var row = _moduleCount - 1;
+      var bitIndex = 7;
+      var byteIndex = 0;
+      var maskFunc = QRUtil.getMaskFunction(maskPattern);
+
+      for (var col = _moduleCount - 1; col > 0; col -= 2) {
+
+        if (col == 6) col -= 1;
+
+        while (true) {
+
+          for (var c = 0; c < 2; c += 1) {
+
+            if (_modules[row][col - c] == null) {
+
+              var dark = false;
+
+              if (byteIndex < data.length) {
+                dark = ( ( (data[byteIndex] >>> bitIndex) & 1) == 1);
+              }
+
+              var mask = maskFunc(row, col - c);
+
+              if (mask) {
+                dark = !dark;
+              }
+
+              _modules[row][col - c] = dark;
+              bitIndex -= 1;
+
+              if (bitIndex == -1) {
+                byteIndex += 1;
+                bitIndex = 7;
+              }
+            }
+          }
+
+          row += inc;
+
+          if (row < 0 || _moduleCount <= row) {
+            row -= inc;
+            inc = -inc;
+            break;
+          }
+        }
+      }
+    };
+
+    var createBytes = function(buffer, rsBlocks) {
+
+      var offset = 0;
+
+      var maxDcCount = 0;
+      var maxEcCount = 0;
+
+      var dcdata = new Array(rsBlocks.length);
+      var ecdata = new Array(rsBlocks.length);
+
+      for (var r = 0; r < rsBlocks.length; r += 1) {
+
+        var dcCount = rsBlocks[r].dataCount;
+        var ecCount = rsBlocks[r].totalCount - dcCount;
+
+        maxDcCount = Math.max(maxDcCount, dcCount);
+        maxEcCount = Math.max(maxEcCount, ecCount);
+
+        dcdata[r] = new Array(dcCount);
+
+        for (var i = 0; i < dcdata[r].length; i += 1) {
+          dcdata[r][i] = 0xff & buffer.getBuffer()[i + offset];
+        }
+        offset += dcCount;
+
+        var rsPoly = QRUtil.getErrorCorrectPolynomial(ecCount);
+        var rawPoly = qrPolynomial(dcdata[r], rsPoly.getLength() - 1);
+
+        var modPoly = rawPoly.mod(rsPoly);
+        ecdata[r] = new Array(rsPoly.getLength() - 1);
+        for (var i = 0; i < ecdata[r].length; i += 1) {
+          var modIndex = i + modPoly.getLength() - ecdata[r].length;
+          ecdata[r][i] = (modIndex >= 0)? modPoly.getAt(modIndex) : 0;
+        }
+      }
+
+      var totalCodeCount = 0;
+      for (var i = 0; i < rsBlocks.length; i += 1) {
+        totalCodeCount += rsBlocks[i].totalCount;
+      }
+
+      var data = new Array(totalCodeCount);
+      var index = 0;
+
+      for (var i = 0; i < maxDcCount; i += 1) {
+        for (var r = 0; r < rsBlocks.length; r += 1) {
+          if (i < dcdata[r].length) {
+            data[index] = dcdata[r][i];
+            index += 1;
+          }
+        }
+      }
+
+      for (var i = 0; i < maxEcCount; i += 1) {
+        for (var r = 0; r < rsBlocks.length; r += 1) {
+          if (i < ecdata[r].length) {
+            data[index] = ecdata[r][i];
+            index += 1;
+          }
+        }
+      }
+
+      return data;
+    };
+
+    var createData = function(typeNumber, errorCorrectionLevel, dataList) {
+
+      var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, errorCorrectionLevel);
+
+      var buffer = qrBitBuffer();
+
+      for (var i = 0; i < dataList.length; i += 1) {
+        var data = dataList[i];
+        buffer.put(data.getMode(), 4);
+        buffer.put(data.getLength(), QRUtil.getLengthInBits(data.getMode(), typeNumber) );
+        data.write(buffer);
+      }
+
+      // calc num max data.
+      var totalDataCount = 0;
+      for (var i = 0; i < rsBlocks.length; i += 1) {
+        totalDataCount += rsBlocks[i].dataCount;
+      }
+
+      if (buffer.getLengthInBits() > totalDataCount * 8) {
+        throw 'code length overflow. ('
+          + buffer.getLengthInBits()
+          + '>'
+          + totalDataCount * 8
+          + ')';
+      }
+
+      // end code
+      if (buffer.getLengthInBits() + 4 <= totalDataCount * 8) {
+        buffer.put(0, 4);
+      }
+
+      // padding
+      while (buffer.getLengthInBits() % 8 != 0) {
+        buffer.putBit(false);
+      }
+
+      // padding
+      while (true) {
+
+        if (buffer.getLengthInBits() >= totalDataCount * 8) {
+          break;
+        }
+        buffer.put(PAD0, 8);
+
+        if (buffer.getLengthInBits() >= totalDataCount * 8) {
+          break;
+        }
+        buffer.put(PAD1, 8);
+      }
+
+      return createBytes(buffer, rsBlocks);
+    };
+
+    _this.addData = function(data, mode) {
+
+      mode = mode || 'Byte';
+
+      var newData = null;
+
+      switch(mode) {
+      case 'Numeric' :
+        newData = qrNumber(data);
+        break;
+      case 'Alphanumeric' :
+        newData = qrAlphaNum(data);
+        break;
+      case 'Byte' :
+        newData = qr8BitByte(data);
+        break;
+      case 'Kanji' :
+        newData = qrKanji(data);
+        break;
+      default :
+        throw 'mode:' + mode;
+      }
+
+      _dataList.push(newData);
+      _dataCache = null;
+    };
+
+    _this.isDark = function(row, col) {
+      if (row < 0 || _moduleCount <= row || col < 0 || _moduleCount <= col) {
+        throw row + ',' + col;
+      }
+      return _modules[row][col];
+    };
+
+    _this.getModuleCount = function() {
+      return _moduleCount;
+    };
+
+    _this.make = function() {
+      if (_typeNumber < 1) {
+        var typeNumber = 1;
+
+        for (; typeNumber < 40; typeNumber++) {
+          var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, _errorCorrectionLevel);
+          var buffer = qrBitBuffer();
+
+          for (var i = 0; i < _dataList.length; i++) {
+            var data = _dataList[i];
+            buffer.put(data.getMode(), 4);
+            buffer.put(data.getLength(), QRUtil.getLengthInBits(data.getMode(), typeNumber) );
+            data.write(buffer);
+          }
+
+          var totalDataCount = 0;
+          for (var i = 0; i < rsBlocks.length; i++) {
+            totalDataCount += rsBlocks[i].dataCount;
+          }
+
+          if (buffer.getLengthInBits() <= totalDataCount * 8) {
+            break;
+          }
+        }
+
+        _typeNumber = typeNumber;
+      }
+
+      makeImpl(false, getBestMaskPattern() );
+    };
+
+    _this.createTableTag = function(cellSize, margin) {
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      var qrHtml = '';
+
+      qrHtml += '<table style="';
+      qrHtml += ' border-width: 0px; border-style: none;';
+      qrHtml += ' border-collapse: collapse;';
+      qrHtml += ' padding: 0px; margin: ' + margin + 'px;';
+      qrHtml += '">';
+      qrHtml += '<tbody>';
+
+      for (var r = 0; r < _this.getModuleCount(); r += 1) {
+
+        qrHtml += '<tr>';
+
+        for (var c = 0; c < _this.getModuleCount(); c += 1) {
+          qrHtml += '<td style="';
+          qrHtml += ' border-width: 0px; border-style: none;';
+          qrHtml += ' border-collapse: collapse;';
+          qrHtml += ' padding: 0px; margin: 0px;';
+          qrHtml += ' width: ' + cellSize + 'px;';
+          qrHtml += ' height: ' + cellSize + 'px;';
+          qrHtml += ' background-color: ';
+          qrHtml += _this.isDark(r, c)? '#000000' : '#ffffff';
+          qrHtml += ';';
+          qrHtml += '"/>';
+        }
+
+        qrHtml += '</tr>';
+      }
+
+      qrHtml += '</tbody>';
+      qrHtml += '</table>';
+
+      return qrHtml;
+    };
+
+    _this.createSvgTag = function(cellSize, margin, alt, title) {
+
+      var opts = {};
+      if (typeof arguments[0] == 'object') {
+        // Called by options.
+        opts = arguments[0];
+        // overwrite cellSize and margin.
+        cellSize = opts.cellSize;
+        margin = opts.margin;
+        alt = opts.alt;
+        title = opts.title;
+      }
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      // Compose alt property surrogate
+      alt = (typeof alt === 'string') ? {text: alt} : alt || {};
+      alt.text = alt.text || null;
+      alt.id = (alt.text) ? alt.id || 'qrcode-description' : null;
+
+      // Compose title property surrogate
+      title = (typeof title === 'string') ? {text: title} : title || {};
+      title.text = title.text || null;
+      title.id = (title.text) ? title.id || 'qrcode-title' : null;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var c, mc, r, mr, qrSvg='', rect;
+
+      rect = 'l' + cellSize + ',0 0,' + cellSize +
+        ' -' + cellSize + ',0 0,-' + cellSize + 'z ';
+
+      qrSvg += '<svg version="1.1" xmlns="http://www.w3.org/2000/svg"';
+      qrSvg += !opts.scalable ? ' width="' + size + 'px" height="' + size + 'px"' : '';
+      qrSvg += ' viewBox="0 0 ' + size + ' ' + size + '" ';
+      qrSvg += ' preserveAspectRatio="xMinYMin meet"';
+      qrSvg += (title.text || alt.text) ? ' role="img" aria-labelledby="' +
+          escapeXml([title.id, alt.id].join(' ').trim() ) + '"' : '';
+      qrSvg += '>';
+      qrSvg += (title.text) ? '<title id="' + escapeXml(title.id) + '">' +
+          escapeXml(title.text) + '</title>' : '';
+      qrSvg += (alt.text) ? '<description id="' + escapeXml(alt.id) + '">' +
+          escapeXml(alt.text) + '</description>' : '';
+      qrSvg += '<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>';
+      qrSvg += '<path d="';
+
+      for (r = 0; r < _this.getModuleCount(); r += 1) {
+        mr = r * cellSize + margin;
+        for (c = 0; c < _this.getModuleCount(); c += 1) {
+          if (_this.isDark(r, c) ) {
+            mc = c*cellSize+margin;
+            qrSvg += 'M' + mc + ',' + mr + rect;
+          }
+        }
+      }
+
+      qrSvg += '" stroke="transparent" fill="black"/>';
+      qrSvg += '</svg>';
+
+      return qrSvg;
+    };
+
+    _this.createDataURL = function(cellSize, margin) {
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var min = margin;
+      var max = size - margin;
+
+      return createDataURL(size, size, function(x, y) {
+        if (min <= x && x < max && min <= y && y < max) {
+          var c = Math.floor( (x - min) / cellSize);
+          var r = Math.floor( (y - min) / cellSize);
+          return _this.isDark(r, c)? 0 : 1;
+        } else {
+          return 1;
+        }
+      } );
+    };
+
+    _this.createImgTag = function(cellSize, margin, alt) {
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+
+      var img = '';
+      img += '<img';
+      img += '\u0020src="';
+      img += _this.createDataURL(cellSize, margin);
+      img += '"';
+      img += '\u0020width="';
+      img += size;
+      img += '"';
+      img += '\u0020height="';
+      img += size;
+      img += '"';
+      if (alt) {
+        img += '\u0020alt="';
+        img += escapeXml(alt);
+        img += '"';
+      }
+      img += '/>';
+
+      return img;
+    };
+
+    var escapeXml = function(s) {
+      var escaped = '';
+      for (var i = 0; i < s.length; i += 1) {
+        var c = s.charAt(i);
+        switch(c) {
+        case '<': escaped += '&lt;'; break;
+        case '>': escaped += '&gt;'; break;
+        case '&': escaped += '&amp;'; break;
+        case '"': escaped += '&quot;'; break;
+        default : escaped += c; break;
+        }
+      }
+      return escaped;
+    };
+
+    var _createHalfASCII = function(margin) {
+      var cellSize = 1;
+      margin = (typeof margin == 'undefined')? cellSize * 2 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var min = margin;
+      var max = size - margin;
+
+      var y, x, r1, r2, p;
+
+      var blocks = {
+        '██': '█',
+        '█ ': '▀',
+        ' █': '▄',
+        '  ': ' '
+      };
+
+      var blocksLastLineNoMargin = {
+        '██': '▀',
+        '█ ': '▀',
+        ' █': ' ',
+        '  ': ' '
+      };
+
+      var ascii = '';
+      for (y = 0; y < size; y += 2) {
+        r1 = Math.floor((y - min) / cellSize);
+        r2 = Math.floor((y + 1 - min) / cellSize);
+        for (x = 0; x < size; x += 1) {
+          p = '█';
+
+          if (min <= x && x < max && min <= y && y < max && _this.isDark(r1, Math.floor((x - min) / cellSize))) {
+            p = ' ';
+          }
+
+          if (min <= x && x < max && min <= y+1 && y+1 < max && _this.isDark(r2, Math.floor((x - min) / cellSize))) {
+            p += ' ';
+          }
+          else {
+            p += '█';
+          }
+
+          // Output 2 characters per pixel, to create full square. 1 character per pixels gives only half width of square.
+          ascii += (margin < 1 && y+1 >= max) ? blocksLastLineNoMargin[p] : blocks[p];
+        }
+
+        ascii += '\n';
+      }
+
+      if (size % 2 && margin > 0) {
+        return ascii.substring(0, ascii.length - size - 1) + Array(size+1).join('▀');
+      }
+
+      return ascii.substring(0, ascii.length-1);
+    };
+
+    _this.createASCII = function(cellSize, margin) {
+      cellSize = cellSize || 1;
+
+      if (cellSize < 2) {
+        return _createHalfASCII(margin);
+      }
+
+      cellSize -= 1;
+      margin = (typeof margin == 'undefined')? cellSize * 2 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var min = margin;
+      var max = size - margin;
+
+      var y, x, r, p;
+
+      var white = Array(cellSize+1).join('██');
+      var black = Array(cellSize+1).join('  ');
+
+      var ascii = '';
+      var line = '';
+      for (y = 0; y < size; y += 1) {
+        r = Math.floor( (y - min) / cellSize);
+        line = '';
+        for (x = 0; x < size; x += 1) {
+          p = 1;
+
+          if (min <= x && x < max && min <= y && y < max && _this.isDark(r, Math.floor((x - min) / cellSize))) {
+            p = 0;
+          }
+
+          // Output 2 characters per pixel, to create full square. 1 character per pixels gives only half width of square.
+          line += p ? white : black;
+        }
+
+        for (r = 0; r < cellSize; r += 1) {
+          ascii += line + '\n';
+        }
+      }
+
+      return ascii.substring(0, ascii.length-1);
+    };
+
+    _this.renderTo2dContext = function(context, cellSize) {
+      cellSize = cellSize || 2;
+      var length = _this.getModuleCount();
+      for (var row = 0; row < length; row++) {
+        for (var col = 0; col < length; col++) {
+          context.fillStyle = _this.isDark(row, col) ? 'black' : 'white';
+          context.fillRect(row * cellSize, col * cellSize, cellSize, cellSize);
+        }
+      }
+    }
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrcode.stringToBytes
+  //---------------------------------------------------------------------
+
+  qrcode.stringToBytesFuncs = {
+    'default' : function(s) {
+      var bytes = [];
+      for (var i = 0; i < s.length; i += 1) {
+        var c = s.charCodeAt(i);
+        bytes.push(c & 0xff);
+      }
+      return bytes;
+    }
+  };
+
+  qrcode.stringToBytes = qrcode.stringToBytesFuncs['default'];
+
+  //---------------------------------------------------------------------
+  // qrcode.createStringToBytes
+  //---------------------------------------------------------------------
+
+  /**
+   * @param unicodeData base64 string of byte array.
+   * [16bit Unicode],[16bit Bytes], ...
+   * @param numChars
+   */
+  qrcode.createStringToBytes = function(unicodeData, numChars) {
+
+    // create conversion map.
+
+    var unicodeMap = function() {
+
+      var bin = base64DecodeInputStream(unicodeData);
+      var read = function() {
+        var b = bin.read();
+        if (b == -1) throw 'eof';
+        return b;
+      };
+
+      var count = 0;
+      var unicodeMap = {};
+      while (true) {
+        var b0 = bin.read();
+        if (b0 == -1) break;
+        var b1 = read();
+        var b2 = read();
+        var b3 = read();
+        var k = String.fromCharCode( (b0 << 8) | b1);
+        var v = (b2 << 8) | b3;
+        unicodeMap[k] = v;
+        count += 1;
+      }
+      if (count != numChars) {
+        throw count + ' != ' + numChars;
+      }
+
+      return unicodeMap;
+    }();
+
+    var unknownChar = '?'.charCodeAt(0);
+
+    return function(s) {
+      var bytes = [];
+      for (var i = 0; i < s.length; i += 1) {
+        var c = s.charCodeAt(i);
+        if (c < 128) {
+          bytes.push(c);
+        } else {
+          var b = unicodeMap[s.charAt(i)];
+          if (typeof b == 'number') {
+            if ( (b & 0xff) == b) {
+              // 1byte
+              bytes.push(b);
+            } else {
+              // 2bytes
+              bytes.push(b >>> 8);
+              bytes.push(b & 0xff);
+            }
+          } else {
+            bytes.push(unknownChar);
+          }
+        }
+      }
+      return bytes;
+    };
+  };
+
+  //---------------------------------------------------------------------
+  // QRMode
+  //---------------------------------------------------------------------
+
+  var QRMode = {
+    MODE_NUMBER :    1 << 0,
+    MODE_ALPHA_NUM : 1 << 1,
+    MODE_8BIT_BYTE : 1 << 2,
+    MODE_KANJI :     1 << 3
+  };
+
+  //---------------------------------------------------------------------
+  // QRErrorCorrectionLevel
+  //---------------------------------------------------------------------
+
+  var QRErrorCorrectionLevel = {
+    L : 1,
+    M : 0,
+    Q : 3,
+    H : 2
+  };
+
+  //---------------------------------------------------------------------
+  // QRMaskPattern
+  //---------------------------------------------------------------------
+
+  var QRMaskPattern = {
+    PATTERN000 : 0,
+    PATTERN001 : 1,
+    PATTERN010 : 2,
+    PATTERN011 : 3,
+    PATTERN100 : 4,
+    PATTERN101 : 5,
+    PATTERN110 : 6,
+    PATTERN111 : 7
+  };
+
+  //---------------------------------------------------------------------
+  // QRUtil
+  //---------------------------------------------------------------------
+
+  var QRUtil = function() {
+
+    var PATTERN_POSITION_TABLE = [
+      [],
+      [6, 18],
+      [6, 22],
+      [6, 26],
+      [6, 30],
+      [6, 34],
+      [6, 22, 38],
+      [6, 24, 42],
+      [6, 26, 46],
+      [6, 28, 50],
+      [6, 30, 54],
+      [6, 32, 58],
+      [6, 34, 62],
+      [6, 26, 46, 66],
+      [6, 26, 48, 70],
+      [6, 26, 50, 74],
+      [6, 30, 54, 78],
+      [6, 30, 56, 82],
+      [6, 30, 58, 86],
+      [6, 34, 62, 90],
+      [6, 28, 50, 72, 94],
+      [6, 26, 50, 74, 98],
+      [6, 30, 54, 78, 102],
+      [6, 28, 54, 80, 106],
+      [6, 32, 58, 84, 110],
+      [6, 30, 58, 86, 114],
+      [6, 34, 62, 90, 118],
+      [6, 26, 50, 74, 98, 122],
+      [6, 30, 54, 78, 102, 126],
+      [6, 26, 52, 78, 104, 130],
+      [6, 30, 56, 82, 108, 134],
+      [6, 34, 60, 86, 112, 138],
+      [6, 30, 58, 86, 114, 142],
+      [6, 34, 62, 90, 118, 146],
+      [6, 30, 54, 78, 102, 126, 150],
+      [6, 24, 50, 76, 102, 128, 154],
+      [6, 28, 54, 80, 106, 132, 158],
+      [6, 32, 58, 84, 110, 136, 162],
+      [6, 26, 54, 82, 110, 138, 166],
+      [6, 30, 58, 86, 114, 142, 170]
+    ];
+    var G15 = (1 << 10) | (1 << 8) | (1 << 5) | (1 << 4) | (1 << 2) | (1 << 1) | (1 << 0);
+    var G18 = (1 << 12) | (1 << 11) | (1 << 10) | (1 << 9) | (1 << 8) | (1 << 5) | (1 << 2) | (1 << 0);
+    var G15_MASK = (1 << 14) | (1 << 12) | (1 << 10) | (1 << 4) | (1 << 1);
+
+    var _this = {};
+
+    var getBCHDigit = function(data) {
+      var digit = 0;
+      while (data != 0) {
+        digit += 1;
+        data >>>= 1;
+      }
+      return digit;
+    };
+
+    _this.getBCHTypeInfo = function(data) {
+      var d = data << 10;
+      while (getBCHDigit(d) - getBCHDigit(G15) >= 0) {
+        d ^= (G15 << (getBCHDigit(d) - getBCHDigit(G15) ) );
+      }
+      return ( (data << 10) | d) ^ G15_MASK;
+    };
+
+    _this.getBCHTypeNumber = function(data) {
+      var d = data << 12;
+      while (getBCHDigit(d) - getBCHDigit(G18) >= 0) {
+        d ^= (G18 << (getBCHDigit(d) - getBCHDigit(G18) ) );
+      }
+      return (data << 12) | d;
+    };
+
+    _this.getPatternPosition = function(typeNumber) {
+      return PATTERN_POSITION_TABLE[typeNumber - 1];
+    };
+
+    _this.getMaskFunction = function(maskPattern) {
+
+      switch (maskPattern) {
+
+      case QRMaskPattern.PATTERN000 :
+        return function(i, j) { return (i + j) % 2 == 0; };
+      case QRMaskPattern.PATTERN001 :
+        return function(i, j) { return i % 2 == 0; };
+      case QRMaskPattern.PATTERN010 :
+        return function(i, j) { return j % 3 == 0; };
+      case QRMaskPattern.PATTERN011 :
+        return function(i, j) { return (i + j) % 3 == 0; };
+      case QRMaskPattern.PATTERN100 :
+        return function(i, j) { return (Math.floor(i / 2) + Math.floor(j / 3) ) % 2 == 0; };
+      case QRMaskPattern.PATTERN101 :
+        return function(i, j) { return (i * j) % 2 + (i * j) % 3 == 0; };
+      case QRMaskPattern.PATTERN110 :
+        return function(i, j) { return ( (i * j) % 2 + (i * j) % 3) % 2 == 0; };
+      case QRMaskPattern.PATTERN111 :
+        return function(i, j) { return ( (i * j) % 3 + (i + j) % 2) % 2 == 0; };
+
+      default :
+        throw 'bad maskPattern:' + maskPattern;
+      }
+    };
+
+    _this.getErrorCorrectPolynomial = function(errorCorrectLength) {
+      var a = qrPolynomial([1], 0);
+      for (var i = 0; i < errorCorrectLength; i += 1) {
+        a = a.multiply(qrPolynomial([1, QRMath.gexp(i)], 0) );
+      }
+      return a;
+    };
+
+    _this.getLengthInBits = function(mode, type) {
+
+      if (1 <= type && type < 10) {
+
+        // 1 - 9
+
+        switch(mode) {
+        case QRMode.MODE_NUMBER    : return 10;
+        case QRMode.MODE_ALPHA_NUM : return 9;
+        case QRMode.MODE_8BIT_BYTE : return 8;
+        case QRMode.MODE_KANJI     : return 8;
+        default :
+          throw 'mode:' + mode;
+        }
+
+      } else if (type < 27) {
+
+        // 10 - 26
+
+        switch(mode) {
+        case QRMode.MODE_NUMBER    : return 12;
+        case QRMode.MODE_ALPHA_NUM : return 11;
+        case QRMode.MODE_8BIT_BYTE : return 16;
+        case QRMode.MODE_KANJI     : return 10;
+        default :
+          throw 'mode:' + mode;
+        }
+
+      } else if (type < 41) {
+
+        // 27 - 40
+
+        switch(mode) {
+        case QRMode.MODE_NUMBER    : return 14;
+        case QRMode.MODE_ALPHA_NUM : return 13;
+        case QRMode.MODE_8BIT_BYTE : return 16;
+        case QRMode.MODE_KANJI     : return 12;
+        default :
+          throw 'mode:' + mode;
+        }
+
+      } else {
+        throw 'type:' + type;
+      }
+    };
+
+    _this.getLostPoint = function(qrcode) {
+
+      var moduleCount = qrcode.getModuleCount();
+
+      var lostPoint = 0;
+
+      // LEVEL1
+
+      for (var row = 0; row < moduleCount; row += 1) {
+        for (var col = 0; col < moduleCount; col += 1) {
+
+          var sameCount = 0;
+          var dark = qrcode.isDark(row, col);
+
+          for (var r = -1; r <= 1; r += 1) {
+
+            if (row + r < 0 || moduleCount <= row + r) {
+              continue;
+            }
+
+            for (var c = -1; c <= 1; c += 1) {
+
+              if (col + c < 0 || moduleCount <= col + c) {
+                continue;
+              }
+
+              if (r == 0 && c == 0) {
+                continue;
+              }
+
+              if (dark == qrcode.isDark(row + r, col + c) ) {
+                sameCount += 1;
+              }
+            }
+          }
+
+          if (sameCount > 5) {
+            lostPoint += (3 + sameCount - 5);
+          }
+        }
+      };
+
+      // LEVEL2
+
+      for (var row = 0; row < moduleCount - 1; row += 1) {
+        for (var col = 0; col < moduleCount - 1; col += 1) {
+          var count = 0;
+          if (qrcode.isDark(row, col) ) count += 1;
+          if (qrcode.isDark(row + 1, col) ) count += 1;
+          if (qrcode.isDark(row, col + 1) ) count += 1;
+          if (qrcode.isDark(row + 1, col + 1) ) count += 1;
+          if (count == 0 || count == 4) {
+            lostPoint += 3;
+          }
+        }
+      }
+
+      // LEVEL3
+
+      for (var row = 0; row < moduleCount; row += 1) {
+        for (var col = 0; col < moduleCount - 6; col += 1) {
+          if (qrcode.isDark(row, col)
+              && !qrcode.isDark(row, col + 1)
+              &&  qrcode.isDark(row, col + 2)
+              &&  qrcode.isDark(row, col + 3)
+              &&  qrcode.isDark(row, col + 4)
+              && !qrcode.isDark(row, col + 5)
+              &&  qrcode.isDark(row, col + 6) ) {
+            lostPoint += 40;
+          }
+        }
+      }
+
+      for (var col = 0; col < moduleCount; col += 1) {
+        for (var row = 0; row < moduleCount - 6; row += 1) {
+          if (qrcode.isDark(row, col)
+              && !qrcode.isDark(row + 1, col)
+              &&  qrcode.isDark(row + 2, col)
+              &&  qrcode.isDark(row + 3, col)
+              &&  qrcode.isDark(row + 4, col)
+              && !qrcode.isDark(row + 5, col)
+              &&  qrcode.isDark(row + 6, col) ) {
+            lostPoint += 40;
+          }
+        }
+      }
+
+      // LEVEL4
+
+      var darkCount = 0;
+
+      for (var col = 0; col < moduleCount; col += 1) {
+        for (var row = 0; row < moduleCount; row += 1) {
+          if (qrcode.isDark(row, col) ) {
+            darkCount += 1;
+          }
+        }
+      }
+
+      var ratio = Math.abs(100 * darkCount / moduleCount / moduleCount - 50) / 5;
+      lostPoint += ratio * 10;
+
+      return lostPoint;
+    };
+
+    return _this;
+  }();
+
+  //---------------------------------------------------------------------
+  // QRMath
+  //---------------------------------------------------------------------
+
+  var QRMath = function() {
+
+    var EXP_TABLE = new Array(256);
+    var LOG_TABLE = new Array(256);
+
+    // initialize tables
+    for (var i = 0; i < 8; i += 1) {
+      EXP_TABLE[i] = 1 << i;
+    }
+    for (var i = 8; i < 256; i += 1) {
+      EXP_TABLE[i] = EXP_TABLE[i - 4]
+        ^ EXP_TABLE[i - 5]
+        ^ EXP_TABLE[i - 6]
+        ^ EXP_TABLE[i - 8];
+    }
+    for (var i = 0; i < 255; i += 1) {
+      LOG_TABLE[EXP_TABLE[i] ] = i;
+    }
+
+    var _this = {};
+
+    _this.glog = function(n) {
+
+      if (n < 1) {
+        throw 'glog(' + n + ')';
+      }
+
+      return LOG_TABLE[n];
+    };
+
+    _this.gexp = function(n) {
+
+      while (n < 0) {
+        n += 255;
+      }
+
+      while (n >= 256) {
+        n -= 255;
+      }
+
+      return EXP_TABLE[n];
+    };
+
+    return _this;
+  }();
+
+  //---------------------------------------------------------------------
+  // qrPolynomial
+  //---------------------------------------------------------------------
+
+  function qrPolynomial(num, shift) {
+
+    if (typeof num.length == 'undefined') {
+      throw num.length + '/' + shift;
+    }
+
+    var _num = function() {
+      var offset = 0;
+      while (offset < num.length && num[offset] == 0) {
+        offset += 1;
+      }
+      var _num = new Array(num.length - offset + shift);
+      for (var i = 0; i < num.length - offset; i += 1) {
+        _num[i] = num[i + offset];
+      }
+      return _num;
+    }();
+
+    var _this = {};
+
+    _this.getAt = function(index) {
+      return _num[index];
+    };
+
+    _this.getLength = function() {
+      return _num.length;
+    };
+
+    _this.multiply = function(e) {
+
+      var num = new Array(_this.getLength() + e.getLength() - 1);
+
+      for (var i = 0; i < _this.getLength(); i += 1) {
+        for (var j = 0; j < e.getLength(); j += 1) {
+          num[i + j] ^= QRMath.gexp(QRMath.glog(_this.getAt(i) ) + QRMath.glog(e.getAt(j) ) );
+        }
+      }
+
+      return qrPolynomial(num, 0);
+    };
+
+    _this.mod = function(e) {
+
+      if (_this.getLength() - e.getLength() < 0) {
+        return _this;
+      }
+
+      var ratio = QRMath.glog(_this.getAt(0) ) - QRMath.glog(e.getAt(0) );
+
+      var num = new Array(_this.getLength() );
+      for (var i = 0; i < _this.getLength(); i += 1) {
+        num[i] = _this.getAt(i);
+      }
+
+      for (var i = 0; i < e.getLength(); i += 1) {
+        num[i] ^= QRMath.gexp(QRMath.glog(e.getAt(i) ) + ratio);
+      }
+
+      // recursive call
+      return qrPolynomial(num, 0).mod(e);
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // QRRSBlock
+  //---------------------------------------------------------------------
+
+  var QRRSBlock = function() {
+
+    var RS_BLOCK_TABLE = [
+
+      // L
+      // M
+      // Q
+      // H
+
+      // 1
+      [1, 26, 19],
+      [1, 26, 16],
+      [1, 26, 13],
+      [1, 26, 9],
+
+      // 2
+      [1, 44, 34],
+      [1, 44, 28],
+      [1, 44, 22],
+      [1, 44, 16],
+
+      // 3
+      [1, 70, 55],
+      [1, 70, 44],
+      [2, 35, 17],
+      [2, 35, 13],
+
+      // 4
+      [1, 100, 80],
+      [2, 50, 32],
+      [2, 50, 24],
+      [4, 25, 9],
+
+      // 5
+      [1, 134, 108],
+      [2, 67, 43],
+      [2, 33, 15, 2, 34, 16],
+      [2, 33, 11, 2, 34, 12],
+
+      // 6
+      [2, 86, 68],
+      [4, 43, 27],
+      [4, 43, 19],
+      [4, 43, 15],
+
+      // 7
+      [2, 98, 78],
+      [4, 49, 31],
+      [2, 32, 14, 4, 33, 15],
+      [4, 39, 13, 1, 40, 14],
+
+      // 8
+      [2, 121, 97],
+      [2, 60, 38, 2, 61, 39],
+      [4, 40, 18, 2, 41, 19],
+      [4, 40, 14, 2, 41, 15],
+
+      // 9
+      [2, 146, 116],
+      [3, 58, 36, 2, 59, 37],
+      [4, 36, 16, 4, 37, 17],
+      [4, 36, 12, 4, 37, 13],
+
+      // 10
+      [2, 86, 68, 2, 87, 69],
+      [4, 69, 43, 1, 70, 44],
+      [6, 43, 19, 2, 44, 20],
+      [6, 43, 15, 2, 44, 16],
+
+      // 11
+      [4, 101, 81],
+      [1, 80, 50, 4, 81, 51],
+      [4, 50, 22, 4, 51, 23],
+      [3, 36, 12, 8, 37, 13],
+
+      // 12
+      [2, 116, 92, 2, 117, 93],
+      [6, 58, 36, 2, 59, 37],
+      [4, 46, 20, 6, 47, 21],
+      [7, 42, 14, 4, 43, 15],
+
+      // 13
+      [4, 133, 107],
+      [8, 59, 37, 1, 60, 38],
+      [8, 44, 20, 4, 45, 21],
+      [12, 33, 11, 4, 34, 12],
+
+      // 14
+      [3, 145, 115, 1, 146, 116],
+      [4, 64, 40, 5, 65, 41],
+      [11, 36, 16, 5, 37, 17],
+      [11, 36, 12, 5, 37, 13],
+
+      // 15
+      [5, 109, 87, 1, 110, 88],
+      [5, 65, 41, 5, 66, 42],
+      [5, 54, 24, 7, 55, 25],
+      [11, 36, 12, 7, 37, 13],
+
+      // 16
+      [5, 122, 98, 1, 123, 99],
+      [7, 73, 45, 3, 74, 46],
+      [15, 43, 19, 2, 44, 20],
+      [3, 45, 15, 13, 46, 16],
+
+      // 17
+      [1, 135, 107, 5, 136, 108],
+      [10, 74, 46, 1, 75, 47],
+      [1, 50, 22, 15, 51, 23],
+      [2, 42, 14, 17, 43, 15],
+
+      // 18
+      [5, 150, 120, 1, 151, 121],
+      [9, 69, 43, 4, 70, 44],
+      [17, 50, 22, 1, 51, 23],
+      [2, 42, 14, 19, 43, 15],
+
+      // 19
+      [3, 141, 113, 4, 142, 114],
+      [3, 70, 44, 11, 71, 45],
+      [17, 47, 21, 4, 48, 22],
+      [9, 39, 13, 16, 40, 14],
+
+      // 20
+      [3, 135, 107, 5, 136, 108],
+      [3, 67, 41, 13, 68, 42],
+      [15, 54, 24, 5, 55, 25],
+      [15, 43, 15, 10, 44, 16],
+
+      // 21
+      [4, 144, 116, 4, 145, 117],
+      [17, 68, 42],
+      [17, 50, 22, 6, 51, 23],
+      [19, 46, 16, 6, 47, 17],
+
+      // 22
+      [2, 139, 111, 7, 140, 112],
+      [17, 74, 46],
+      [7, 54, 24, 16, 55, 25],
+      [34, 37, 13],
+
+      // 23
+      [4, 151, 121, 5, 152, 122],
+      [4, 75, 47, 14, 76, 48],
+      [11, 54, 24, 14, 55, 25],
+      [16, 45, 15, 14, 46, 16],
+
+      // 24
+      [6, 147, 117, 4, 148, 118],
+      [6, 73, 45, 14, 74, 46],
+      [11, 54, 24, 16, 55, 25],
+      [30, 46, 16, 2, 47, 17],
+
+      // 25
+      [8, 132, 106, 4, 133, 107],
+      [8, 75, 47, 13, 76, 48],
+      [7, 54, 24, 22, 55, 25],
+      [22, 45, 15, 13, 46, 16],
+
+      // 26
+      [10, 142, 114, 2, 143, 115],
+      [19, 74, 46, 4, 75, 47],
+      [28, 50, 22, 6, 51, 23],
+      [33, 46, 16, 4, 47, 17],
+
+      // 27
+      [8, 152, 122, 4, 153, 123],
+      [22, 73, 45, 3, 74, 46],
+      [8, 53, 23, 26, 54, 24],
+      [12, 45, 15, 28, 46, 16],
+
+      // 28
+      [3, 147, 117, 10, 148, 118],
+      [3, 73, 45, 23, 74, 46],
+      [4, 54, 24, 31, 55, 25],
+      [11, 45, 15, 31, 46, 16],
+
+      // 29
+      [7, 146, 116, 7, 147, 117],
+      [21, 73, 45, 7, 74, 46],
+      [1, 53, 23, 37, 54, 24],
+      [19, 45, 15, 26, 46, 16],
+
+      // 30
+      [5, 145, 115, 10, 146, 116],
+      [19, 75, 47, 10, 76, 48],
+      [15, 54, 24, 25, 55, 25],
+      [23, 45, 15, 25, 46, 16],
+
+      // 31
+      [13, 145, 115, 3, 146, 116],
+      [2, 74, 46, 29, 75, 47],
+      [42, 54, 24, 1, 55, 25],
+      [23, 45, 15, 28, 46, 16],
+
+      // 32
+      [17, 145, 115],
+      [10, 74, 46, 23, 75, 47],
+      [10, 54, 24, 35, 55, 25],
+      [19, 45, 15, 35, 46, 16],
+
+      // 33
+      [17, 145, 115, 1, 146, 116],
+      [14, 74, 46, 21, 75, 47],
+      [29, 54, 24, 19, 55, 25],
+      [11, 45, 15, 46, 46, 16],
+
+      // 34
+      [13, 145, 115, 6, 146, 116],
+      [14, 74, 46, 23, 75, 47],
+      [44, 54, 24, 7, 55, 25],
+      [59, 46, 16, 1, 47, 17],
+
+      // 35
+      [12, 151, 121, 7, 152, 122],
+      [12, 75, 47, 26, 76, 48],
+      [39, 54, 24, 14, 55, 25],
+      [22, 45, 15, 41, 46, 16],
+
+      // 36
+      [6, 151, 121, 14, 152, 122],
+      [6, 75, 47, 34, 76, 48],
+      [46, 54, 24, 10, 55, 25],
+      [2, 45, 15, 64, 46, 16],
+
+      // 37
+      [17, 152, 122, 4, 153, 123],
+      [29, 74, 46, 14, 75, 47],
+      [49, 54, 24, 10, 55, 25],
+      [24, 45, 15, 46, 46, 16],
+
+      // 38
+      [4, 152, 122, 18, 153, 123],
+      [13, 74, 46, 32, 75, 47],
+      [48, 54, 24, 14, 55, 25],
+      [42, 45, 15, 32, 46, 16],
+
+      // 39
+      [20, 147, 117, 4, 148, 118],
+      [40, 75, 47, 7, 76, 48],
+      [43, 54, 24, 22, 55, 25],
+      [10, 45, 15, 67, 46, 16],
+
+      // 40
+      [19, 148, 118, 6, 149, 119],
+      [18, 75, 47, 31, 76, 48],
+      [34, 54, 24, 34, 55, 25],
+      [20, 45, 15, 61, 46, 16]
+    ];
+
+    var qrRSBlock = function(totalCount, dataCount) {
+      var _this = {};
+      _this.totalCount = totalCount;
+      _this.dataCount = dataCount;
+      return _this;
+    };
+
+    var _this = {};
+
+    var getRsBlockTable = function(typeNumber, errorCorrectionLevel) {
+
+      switch(errorCorrectionLevel) {
+      case QRErrorCorrectionLevel.L :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 0];
+      case QRErrorCorrectionLevel.M :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 1];
+      case QRErrorCorrectionLevel.Q :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 2];
+      case QRErrorCorrectionLevel.H :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 3];
+      default :
+        return undefined;
+      }
+    };
+
+    _this.getRSBlocks = function(typeNumber, errorCorrectionLevel) {
+
+      var rsBlock = getRsBlockTable(typeNumber, errorCorrectionLevel);
+
+      if (typeof rsBlock == 'undefined') {
+        throw 'bad rs block @ typeNumber:' + typeNumber +
+            '/errorCorrectionLevel:' + errorCorrectionLevel;
+      }
+
+      var length = rsBlock.length / 3;
+
+      var list = [];
+
+      for (var i = 0; i < length; i += 1) {
+
+        var count = rsBlock[i * 3 + 0];
+        var totalCount = rsBlock[i * 3 + 1];
+        var dataCount = rsBlock[i * 3 + 2];
+
+        for (var j = 0; j < count; j += 1) {
+          list.push(qrRSBlock(totalCount, dataCount) );
+        }
+      }
+
+      return list;
+    };
+
+    return _this;
+  }();
+
+  //---------------------------------------------------------------------
+  // qrBitBuffer
+  //---------------------------------------------------------------------
+
+  var qrBitBuffer = function() {
+
+    var _buffer = [];
+    var _length = 0;
+
+    var _this = {};
+
+    _this.getBuffer = function() {
+      return _buffer;
+    };
+
+    _this.getAt = function(index) {
+      var bufIndex = Math.floor(index / 8);
+      return ( (_buffer[bufIndex] >>> (7 - index % 8) ) & 1) == 1;
+    };
+
+    _this.put = function(num, length) {
+      for (var i = 0; i < length; i += 1) {
+        _this.putBit( ( (num >>> (length - i - 1) ) & 1) == 1);
+      }
+    };
+
+    _this.getLengthInBits = function() {
+      return _length;
+    };
+
+    _this.putBit = function(bit) {
+
+      var bufIndex = Math.floor(_length / 8);
+      if (_buffer.length <= bufIndex) {
+        _buffer.push(0);
+      }
+
+      if (bit) {
+        _buffer[bufIndex] |= (0x80 >>> (_length % 8) );
+      }
+
+      _length += 1;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrNumber
+  //---------------------------------------------------------------------
+
+  var qrNumber = function(data) {
+
+    var _mode = QRMode.MODE_NUMBER;
+    var _data = data;
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return _data.length;
+    };
+
+    _this.write = function(buffer) {
+
+      var data = _data;
+
+      var i = 0;
+
+      while (i + 2 < data.length) {
+        buffer.put(strToNum(data.substring(i, i + 3) ), 10);
+        i += 3;
+      }
+
+      if (i < data.length) {
+        if (data.length - i == 1) {
+          buffer.put(strToNum(data.substring(i, i + 1) ), 4);
+        } else if (data.length - i == 2) {
+          buffer.put(strToNum(data.substring(i, i + 2) ), 7);
+        }
+      }
+    };
+
+    var strToNum = function(s) {
+      var num = 0;
+      for (var i = 0; i < s.length; i += 1) {
+        num = num * 10 + chatToNum(s.charAt(i) );
+      }
+      return num;
+    };
+
+    var chatToNum = function(c) {
+      if ('0' <= c && c <= '9') {
+        return c.charCodeAt(0) - '0'.charCodeAt(0);
+      }
+      throw 'illegal char :' + c;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrAlphaNum
+  //---------------------------------------------------------------------
+
+  var qrAlphaNum = function(data) {
+
+    var _mode = QRMode.MODE_ALPHA_NUM;
+    var _data = data;
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return _data.length;
+    };
+
+    _this.write = function(buffer) {
+
+      var s = _data;
+
+      var i = 0;
+
+      while (i + 1 < s.length) {
+        buffer.put(
+          getCode(s.charAt(i) ) * 45 +
+          getCode(s.charAt(i + 1) ), 11);
+        i += 2;
+      }
+
+      if (i < s.length) {
+        buffer.put(getCode(s.charAt(i) ), 6);
+      }
+    };
+
+    var getCode = function(c) {
+
+      if ('0' <= c && c <= '9') {
+        return c.charCodeAt(0) - '0'.charCodeAt(0);
+      } else if ('A' <= c && c <= 'Z') {
+        return c.charCodeAt(0) - 'A'.charCodeAt(0) + 10;
+      } else {
+        switch (c) {
+        case ' ' : return 36;
+        case '$' : return 37;
+        case '%' : return 38;
+        case '*' : return 39;
+        case '+' : return 40;
+        case '-' : return 41;
+        case '.' : return 42;
+        case '/' : return 43;
+        case ':' : return 44;
+        default :
+          throw 'illegal char :' + c;
+        }
+      }
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qr8BitByte
+  //---------------------------------------------------------------------
+
+  var qr8BitByte = function(data) {
+
+    var _mode = QRMode.MODE_8BIT_BYTE;
+    var _data = data;
+    var _bytes = qrcode.stringToBytes(data);
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return _bytes.length;
+    };
+
+    _this.write = function(buffer) {
+      for (var i = 0; i < _bytes.length; i += 1) {
+        buffer.put(_bytes[i], 8);
+      }
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrKanji
+  //---------------------------------------------------------------------
+
+  var qrKanji = function(data) {
+
+    var _mode = QRMode.MODE_KANJI;
+    var _data = data;
+
+    var stringToBytes = qrcode.stringToBytesFuncs['SJIS'];
+    if (!stringToBytes) {
+      throw 'sjis not supported.';
+    }
+    !function(c, code) {
+      // self test for sjis support.
+      var test = stringToBytes(c);
+      if (test.length != 2 || ( (test[0] << 8) | test[1]) != code) {
+        throw 'sjis not supported.';
+      }
+    }('\u53cb', 0x9746);
+
+    var _bytes = stringToBytes(data);
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return ~~(_bytes.length / 2);
+    };
+
+    _this.write = function(buffer) {
+
+      var data = _bytes;
+
+      var i = 0;
+
+      while (i + 1 < data.length) {
+
+        var c = ( (0xff & data[i]) << 8) | (0xff & data[i + 1]);
+
+        if (0x8140 <= c && c <= 0x9FFC) {
+          c -= 0x8140;
+        } else if (0xE040 <= c && c <= 0xEBBF) {
+          c -= 0xC140;
+        } else {
+          throw 'illegal char at ' + (i + 1) + '/' + c;
+        }
+
+        c = ( (c >>> 8) & 0xff) * 0xC0 + (c & 0xff);
+
+        buffer.put(c, 13);
+
+        i += 2;
+      }
+
+      if (i < data.length) {
+        throw 'illegal char at ' + (i + 1);
+      }
+    };
+
+    return _this;
+  };
+
+  //=====================================================================
+  // GIF Support etc.
+  //
+
+  //---------------------------------------------------------------------
+  // byteArrayOutputStream
+  //---------------------------------------------------------------------
+
+  var byteArrayOutputStream = function() {
+
+    var _bytes = [];
+
+    var _this = {};
+
+    _this.writeByte = function(b) {
+      _bytes.push(b & 0xff);
+    };
+
+    _this.writeShort = function(i) {
+      _this.writeByte(i);
+      _this.writeByte(i >>> 8);
+    };
+
+    _this.writeBytes = function(b, off, len) {
+      off = off || 0;
+      len = len || b.length;
+      for (var i = 0; i < len; i += 1) {
+        _this.writeByte(b[i + off]);
+      }
+    };
+
+    _this.writeString = function(s) {
+      for (var i = 0; i < s.length; i += 1) {
+        _this.writeByte(s.charCodeAt(i) );
+      }
+    };
+
+    _this.toByteArray = function() {
+      return _bytes;
+    };
+
+    _this.toString = function() {
+      var s = '';
+      s += '[';
+      for (var i = 0; i < _bytes.length; i += 1) {
+        if (i > 0) {
+          s += ',';
+        }
+        s += _bytes[i];
+      }
+      s += ']';
+      return s;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // base64EncodeOutputStream
+  //---------------------------------------------------------------------
+
+  var base64EncodeOutputStream = function() {
+
+    var _buffer = 0;
+    var _buflen = 0;
+    var _length = 0;
+    var _base64 = '';
+
+    var _this = {};
+
+    var writeEncoded = function(b) {
+      _base64 += String.fromCharCode(encode(b & 0x3f) );
+    };
+
+    var encode = function(n) {
+      if (n < 0) {
+        // error.
+      } else if (n < 26) {
+        return 0x41 + n;
+      } else if (n < 52) {
+        return 0x61 + (n - 26);
+      } else if (n < 62) {
+        return 0x30 + (n - 52);
+      } else if (n == 62) {
+        return 0x2b;
+      } else if (n == 63) {
+        return 0x2f;
+      }
+      throw 'n:' + n;
+    };
+
+    _this.writeByte = function(n) {
+
+      _buffer = (_buffer << 8) | (n & 0xff);
+      _buflen += 8;
+      _length += 1;
+
+      while (_buflen >= 6) {
+        writeEncoded(_buffer >>> (_buflen - 6) );
+        _buflen -= 6;
+      }
+    };
+
+    _this.flush = function() {
+
+      if (_buflen > 0) {
+        writeEncoded(_buffer << (6 - _buflen) );
+        _buffer = 0;
+        _buflen = 0;
+      }
+
+      if (_length % 3 != 0) {
+        // padding
+        var padlen = 3 - _length % 3;
+        for (var i = 0; i < padlen; i += 1) {
+          _base64 += '=';
+        }
+      }
+    };
+
+    _this.toString = function() {
+      return _base64;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // base64DecodeInputStream
+  //---------------------------------------------------------------------
+
+  var base64DecodeInputStream = function(str) {
+
+    var _str = str;
+    var _pos = 0;
+    var _buffer = 0;
+    var _buflen = 0;
+
+    var _this = {};
+
+    _this.read = function() {
+
+      while (_buflen < 8) {
+
+        if (_pos >= _str.length) {
+          if (_buflen == 0) {
+            return -1;
+          }
+          throw 'unexpected end of file./' + _buflen;
+        }
+
+        var c = _str.charAt(_pos);
+        _pos += 1;
+
+        if (c == '=') {
+          _buflen = 0;
+          return -1;
+        } else if (c.match(/^\s$/) ) {
+          // ignore if whitespace.
+          continue;
+        }
+
+        _buffer = (_buffer << 6) | decode(c.charCodeAt(0) );
+        _buflen += 6;
+      }
+
+      var n = (_buffer >>> (_buflen - 8) ) & 0xff;
+      _buflen -= 8;
+      return n;
+    };
+
+    var decode = function(c) {
+      if (0x41 <= c && c <= 0x5a) {
+        return c - 0x41;
+      } else if (0x61 <= c && c <= 0x7a) {
+        return c - 0x61 + 26;
+      } else if (0x30 <= c && c <= 0x39) {
+        return c - 0x30 + 52;
+      } else if (c == 0x2b) {
+        return 62;
+      } else if (c == 0x2f) {
+        return 63;
+      } else {
+        throw 'c:' + c;
+      }
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // gifImage (B/W)
+  //---------------------------------------------------------------------
+
+  var gifImage = function(width, height) {
+
+    var _width = width;
+    var _height = height;
+    var _data = new Array(width * height);
+
+    var _this = {};
+
+    _this.setPixel = function(x, y, pixel) {
+      _data[y * _width + x] = pixel;
+    };
+
+    _this.write = function(out) {
+
+      //---------------------------------
+      // GIF Signature
+
+      out.writeString('GIF87a');
+
+      //---------------------------------
+      // Screen Descriptor
+
+      out.writeShort(_width);
+      out.writeShort(_height);
+
+      out.writeByte(0x80); // 2bit
+      out.writeByte(0);
+      out.writeByte(0);
+
+      //---------------------------------
+      // Global Color Map
+
+      // black
+      out.writeByte(0x00);
+      out.writeByte(0x00);
+      out.writeByte(0x00);
+
+      // white
+      out.writeByte(0xff);
+      out.writeByte(0xff);
+      out.writeByte(0xff);
+
+      //---------------------------------
+      // Image Descriptor
+
+      out.writeString(',');
+      out.writeShort(0);
+      out.writeShort(0);
+      out.writeShort(_width);
+      out.writeShort(_height);
+      out.writeByte(0);
+
+      //---------------------------------
+      // Local Color Map
+
+      //---------------------------------
+      // Raster Data
+
+      var lzwMinCodeSize = 2;
+      var raster = getLZWRaster(lzwMinCodeSize);
+
+      out.writeByte(lzwMinCodeSize);
+
+      var offset = 0;
+
+      while (raster.length - offset > 255) {
+        out.writeByte(255);
+        out.writeBytes(raster, offset, 255);
+        offset += 255;
+      }
+
+      out.writeByte(raster.length - offset);
+      out.writeBytes(raster, offset, raster.length - offset);
+      out.writeByte(0x00);
+
+      //---------------------------------
+      // GIF Terminator
+      out.writeString(';');
+    };
+
+    var bitOutputStream = function(out) {
+
+      var _out = out;
+      var _bitLength = 0;
+      var _bitBuffer = 0;
+
+      var _this = {};
+
+      _this.write = function(data, length) {
+
+        if ( (data >>> length) != 0) {
+          throw 'length over';
+        }
+
+        while (_bitLength + length >= 8) {
+          _out.writeByte(0xff & ( (data << _bitLength) | _bitBuffer) );
+          length -= (8 - _bitLength);
+          data >>>= (8 - _bitLength);
+          _bitBuffer = 0;
+          _bitLength = 0;
+        }
+
+        _bitBuffer = (data << _bitLength) | _bitBuffer;
+        _bitLength = _bitLength + length;
+      };
+
+      _this.flush = function() {
+        if (_bitLength > 0) {
+          _out.writeByte(_bitBuffer);
+        }
+      };
+
+      return _this;
+    };
+
+    var getLZWRaster = function(lzwMinCodeSize) {
+
+      var clearCode = 1 << lzwMinCodeSize;
+      var endCode = (1 << lzwMinCodeSize) + 1;
+      var bitLength = lzwMinCodeSize + 1;
+
+      // Setup LZWTable
+      var table = lzwTable();
+
+      for (var i = 0; i < clearCode; i += 1) {
+        table.add(String.fromCharCode(i) );
+      }
+      table.add(String.fromCharCode(clearCode) );
+      table.add(String.fromCharCode(endCode) );
+
+      var byteOut = byteArrayOutputStream();
+      var bitOut = bitOutputStream(byteOut);
+
+      // clear code
+      bitOut.write(clearCode, bitLength);
+
+      var dataIndex = 0;
+
+      var s = String.fromCharCode(_data[dataIndex]);
+      dataIndex += 1;
+
+      while (dataIndex < _data.length) {
+
+        var c = String.fromCharCode(_data[dataIndex]);
+        dataIndex += 1;
+
+        if (table.contains(s + c) ) {
+
+          s = s + c;
+
+        } else {
+
+          bitOut.write(table.indexOf(s), bitLength);
+
+          if (table.size() < 0xfff) {
+
+            if (table.size() == (1 << bitLength) ) {
+              bitLength += 1;
+            }
+
+            table.add(s + c);
+          }
+
+          s = c;
+        }
+      }
+
+      bitOut.write(table.indexOf(s), bitLength);
+
+      // end code
+      bitOut.write(endCode, bitLength);
+
+      bitOut.flush();
+
+      return byteOut.toByteArray();
+    };
+
+    var lzwTable = function() {
+
+      var _map = {};
+      var _size = 0;
+
+      var _this = {};
+
+      _this.add = function(key) {
+        if (_this.contains(key) ) {
+          throw 'dup key:' + key;
+        }
+        _map[key] = _size;
+        _size += 1;
+      };
+
+      _this.size = function() {
+        return _size;
+      };
+
+      _this.indexOf = function(key) {
+        return _map[key];
+      };
+
+      _this.contains = function(key) {
+        return typeof _map[key] != 'undefined';
+      };
+
+      return _this;
+    };
+
+    return _this;
+  };
+
+  var createDataURL = function(width, height, getPixel) {
+    var gif = gifImage(width, height);
+    for (var y = 0; y < height; y += 1) {
+      for (var x = 0; x < width; x += 1) {
+        gif.setPixel(x, y, getPixel(x, y) );
+      }
+    }
+
+    var b = byteArrayOutputStream();
+    gif.write(b);
+
+    var base64 = base64EncodeOutputStream();
+    var bytes = b.toByteArray();
+    for (var i = 0; i < bytes.length; i += 1) {
+      base64.writeByte(bytes[i]);
+    }
+    base64.flush();
+
+    return 'data:image/gif;base64,' + base64;
+  };
+
+  //---------------------------------------------------------------------
+  // returns qrcode function.
+
+  return qrcode;
+}();
+
+// multibyte support
+!function() {
+
+  qrcode.stringToBytesFuncs['UTF-8'] = function(s) {
+    // http://stackoverflow.com/questions/18729405/how-to-convert-utf8-string-to-byte-array
+    function toUTF8Array(str) {
+      var utf8 = [];
+      for (var i=0; i < str.length; i++) {
+        var charcode = str.charCodeAt(i);
+        if (charcode < 0x80) utf8.push(charcode);
+        else if (charcode < 0x800) {
+          utf8.push(0xc0 | (charcode >> 6),
+              0x80 | (charcode & 0x3f));
+        }
+        else if (charcode < 0xd800 || charcode >= 0xe000) {
+          utf8.push(0xe0 | (charcode >> 12),
+              0x80 | ((charcode>>6) & 0x3f),
+              0x80 | (charcode & 0x3f));
+        }
+        // surrogate pair
+        else {
+          i++;
+          // UTF-16 encodes 0x10000-0x10FFFF by
+          // subtracting 0x10000 and splitting the
+          // 20 bits of 0x0-0xFFFFF into two halves
+          charcode = 0x10000 + (((charcode & 0x3ff)<<10)
+            | (str.charCodeAt(i) & 0x3ff));
+          utf8.push(0xf0 | (charcode >>18),
+              0x80 | ((charcode>>12) & 0x3f),
+              0x80 | ((charcode>>6) & 0x3f),
+              0x80 | (charcode & 0x3f));
+        }
+      }
+      return utf8;
+    }
+    return toUTF8Array(s);
+  };
+
+}();
+
+(function (factory) {
+  if (typeof define === 'function' && define.amd) {
+      define([], factory);
+  } else if (typeof exports === 'object') {
+      module.exports = factory();
+  }
+}(function () {
+    return qrcode;
+}));
+</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const rs=v=>(v<0?"−₹":"₹")+Math.abs(Math.round(v)).toLocaleString("en-IN"), num=v=>Math.round(v).toLocaleString("en-IN");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const still=matchMedia("(prefers-reduced-motion: reduce)").matches, sleep=ms=>new Promise(r=>setTimeout(r,still?20:ms));
+const COL=["#c99a4b","#e8661b","#1f9fb8","#7a5cd6","#2f9e6b","#d0486a","#5a78c9"];
+
+/* ---------- materials ---------- */
+const lot=(id,name,t,d,f,l,m,fe,le,ver)=>({id,name,t,d,f,l,m,fe,le,ver,hold:false});
+const MAT={
+ sand:{label:"Foundry sand",buyer:"Ready-mix plant",use:"flowable backfill, non-structural",fName:"Fines",fMax:25,proc:100,processName:"Supplier changes its binder",
+  spec:{need:1000,lmax:5,fmax:15,mmax:6,rad:80},price:{vp:900,dc:300},fallback:"road sub-base contractor",
+  tests:["Gradation and moisture","Organics (LOI) and chemistry","Trial mix: flow and strength","Leachate (TCLP)"],
+  lots:()=>[lot("A","Anand Castings",600,22,7.49,8.21,6,true,true,true),lot("B","Bharat Grey Iron",350,38,2.78,1.38,3,true,true,true),lot("C","Coastal Ductile",250,55,1.93,.65,2.5,true,true,true),lot("D","Deccan Alloys",500,15,2.12,2.54,4,false,true,true),lot("E","Eshwar Foundry",300,28,4.1,1.9,4.5,true,false,false)]},
+ ash:{label:"Fly ash",buyer:"Fly ash brick maker",use:"fly ash bricks",fName:"Retained on 45 µm",fMax:60,proc:40,processName:"Plant switches its coal",
+  spec:{need:1200,lmax:5,fmax:34,mmax:6,rad:80},price:{vp:800,dc:200},fallback:"embankment fill project",
+  tests:["Fineness and moisture","Organics (LOI) and chemistry","Trial bricks: strength","Leachate (heavy metals)"],
+  lots:()=>[lot("F","Falcon Thermal",700,48,24,2.2,2,true,true,true),lot("G","Ganga Captive",250,62,28,3.1,2,true,true,true),lot("E","Eastern Power",900,35,42,6.8,3,true,true,true),lot("H","Hilltop Boilers",500,25,30,3.4,3,true,false,false)]}};
+const TEST_C=[1000,1500,8000,15000], TEST_P=[.99,.85,.87,.85], ORDER=[1,0,2,3];
+const STAGES=[{n:"Trial truck",t:20},{n:"Pilot lot",t:200},{n:"Supply",t:0}];
+const BASE_RULES={listed:false,risk:false};
+
+let mat="sand", S={}, epoch=0, view="demand", busy=false, auto=false;
+const fresh=k=>{const M=MAT[k];return{lots:M.lots(),spec:{...M.spec},price:{...M.price},rate:6,share:50,back:false,blend:true,posted:false,proof:null,scen:"ok",pool:1,ev:{},terms:false,pass:null,stage:0,accepted:0,batches:[],ship:"clean",fallbackOk:true,msg:{},liab:0,drift:null,fee:60,rej:3,gt:20000,rain:"store",carrier:0,walk:false,booked:false,biz:{list:5000,succ:2,serve:40000,fixed:2400000},chat:{step:0,hi:false,a:[]}}};
+const M=()=>MAT[mat], D=()=>S[mat];
+
+/* ---------- matching: most tonnes first, then least haulage, mass-weighted limits ---------- */
+function why(o){const s=D().spec;if(o.hold)return"On hold after a drift alarm";if(!o.fe)return"Non-ferrous: outside pilot scope";if(!o.ver)return"Self-declared: no lab report yet";if(!o.le)return"No passing leachate report";if(o.d>s.rad)return"Beyond sourcing radius";return""}
+const fits=o=>{const s=D().spec;return o.l<=s.lmax-.5&&o.f<=s.fmax&&o.m<=s.mmax};
+function optimise(){
+  const s=D().spec; let ok=D().lots.filter(o=>!why(o)); if(!D().blend)ok=ok.filter(fits);
+  ok=[...ok].sort((a,b)=>a.d-b.d).slice(0,8);
+  if(!D().blend){let left=s.need;return finish(ok.map(o=>{const q=Math.min(o.t,left);left-=q;return[o,q]}).filter(x=>x[1]>0))}
+  const step=50,N=s.need/step;let dp=Array.from({length:N+1},()=>[]);dp[0]=[{L:0,F:0,W:0,h:0,q:[]}];
+  for(const o of ok){const nx=Array.from({length:N+1},()=>[]);
+    dp.forEach((st,n)=>st.forEach(p=>{for(let k=0;k<=Math.min(Math.floor(o.t/step),N-n);k++)nx[n+k].push({L:p.L+k*(o.l-(s.lmax-.5)),F:p.F+k*(o.f-s.fmax),W:p.W+k*(o.m-s.mmax),h:p.h+k*o.d,q:k?[...p.q,[o,k*step]]:p.q})}));
+    dp=nx.map(a=>{a.sort((x,y)=>x.h-y.h);const keep=[];for(const p of a){if(!keep.some(t=>t.L<=p.L+1e-9&&t.F<=p.F+1e-9&&t.W<=p.W+1e-9))keep.push(p);if(keep.length>60)break}
+      const best=a.reduce((m,p)=>!m||p.L<m.L?p:m,null);if(best&&!keep.includes(best))keep.push(best);return keep})}
+  for(let n=N;n>0;n--){const f=dp[n].filter(p=>p.L<=1e-9&&p.F<=1e-9&&p.W<=1e-9).sort((a,b)=>a.h-b.h)[0];if(f)return finish(f.q)}
+  return finish([]);
+}
+function finish(parts){const q=parts.reduce((a,p)=>a+p[1],0),av=k=>q?parts.reduce((a,p)=>a+p[0][k]*p[1],0)/q:0,s=D().spec;
+  return{parts,q,l:av("l"),f:av("f"),m:av("m"),d:av("d"),key:parts.map(p=>p[0].id+":"+p[1]+":"+p[0].l).join()+"|"+s.lmax+"|"+s.fmax+"|"+s.mmax}}
+let mix;
+
+/* ---------- money, per dry tonne ---------- */
+const MONSOON=[5,6,7,8];
+/* demo calendar: month 1 proof, month 2 trial truck, month 3 pilot lot, months 4 to 12 supply */
+function plan(q){const trial=Math.min(20,q),pilot=Math.min(200,q-trial),rest=(q-trial-pilot)/9;return Array.from({length:12},(_,i)=>i===0?0:i===1?trial:i===2?pilot:rest)}
+function money(){
+  const d=D(),n=Math.max(1,mix.parts.length),q=mix.q||1;
+  const V=d.price.vp,disp=d.price.dc,wet=1/(1-(mix.m||0)/100),fr=mix.d*d.rate*(d.back?.65:1)*wet,proc=M().proc;
+  const wetShare=mix.q?plan(mix.q).filter((t,i)=>MONSOON.includes(i)).reduce((a,t)=>a+t,0)/mix.q:0;
+  const store=d.rain==="store"?40*wetShare:fr*wetShare*(1/(1-.03)-1);
+  const proofTotal=30000+40000*n+(n>1?25500:0),prf=proofTotal/q,risk=30;
+  const floor=-disp,ceil=V-fr-store-proc-prf-risk,gain=ceil-floor,price=floor+gain*d.share/100;
+  const perT=V+disp-fr-store-proc-risk,payback=perT>0?proofTotal/perT:Infinity;
+  let seed=7;const r=()=>(seed=seed*16807%2147483647)/2147483647,u=v=>v*(1+.25*(2*r()-1));
+  /* after proof passes: costs move 25% either way and some loads are rejected. Before testing: a test can also fail and the test money is lost. */
+  const sims=[],before=[],runs=(n>1?n+1:1);
+  for(let i=0;i<2000;i++){
+    const rej=r()*2*d.rej/100,v=u(V)+u(disp)-u(fr)-u(store)-u(proc)-u(prf)-u(risk)-rej*(2*fr+proc);sims.push(v);
+    let spent=4500*n,ok=true;for(const t of ORDER){spent+=TEST_C[t]*runs;if(r()>TEST_P[t]){ok=false;break}}
+    before.push(ok?v:-spent/q);
+  }
+  const share=a=>a.filter(x=>x>0).length/a.length;
+  return{V,disp,fr,store,proc,prf,proofTotal,risk,floor,ceil,gain,price,payback,sims,before,p:share(sims),p0:share(before)};
+}
+/* cash by month. The foundry advances its sample and material tests; the buyer repays that over the trial and pilot lots. */
+function cash(){
+  const m=money(),n=Math.max(1,mix.parts.length),t=plan(mix.q),fAdv=n*7000,bAdv=n*23000+(n>1?25500:0),first=t[1]+t[2]||1;
+  const F=[],B=[];let f=0,b=0;
+  t.forEach((q,i)=>{const back=(i===1||i===2)?fAdv*q/first:0;
+    f+=(m.price+m.disp)*q+back-(i===0?fAdv:0);
+    b+=(m.V-m.price-m.fr-m.store-m.proc-m.risk)*q-back-(i===0?bAdv:0)-(i===1?30000:0)-(i===5?n*10000:0);
+    F.push(f);B.push(b)});
+  return{F,B,t,fAdv,bAdv};
+}
+
+/* ---------- rules screen ---------- */
+function rules(){
+  const e=D().ev;
+  if(mat==="ash"){const need=[["tpp","Supplier is a coal or lignite power plant"],["use","Use is allowed for ash (bricks, blocks)"],["agree","Supply agreement with the plant"],["consent","Brick maker holds pollution board consent"]];
+    return{need,route:"Ash utilisation under the 2021 notification",why:"A separate route from foundry sand.",s:e.risk?"bad":need.every(x=>e[x[0]])?"ok":"warn"}}
+  const asis=mix.parts.length<=1;
+  const need=asis?[["prefeas","Pre-feasibility study"],["ehi","Health and environment risk study"],["sds","Safety data sheet"],["spcb","Written acceptance of by-product status by SPCB"]]
+                 :[["spcb","SPCB written view on blending these lots"],["perm","Utilisation permission for the route SPCB names"],["auth","Generator and user authorisations"],["sds","Safety data sheet"]];
+  let s=need.every(x=>e[x[0]])?"ok":"warn",route=asis?"Screen: may qualify as a by-product, used as such":"Screen: blended lots may not count as used “as such”",
+    w=asis?"CPCB's 2019 framework allows by-product status only for material used without further processing.":"Blending may be treated as processing, so the material could stay classed as waste. Get the board's answer in writing before blending for real.";
+  if(e.listed){s="bad";route="Blocked: listed hazardous or other waste";w="By-product status is not open. Use the authorised waste route."}
+  if(e.risk){s="bad";route="Blocked: a risk was found";w="Resolve the risk first."}
+  return{need,route,why:w,s};
+}
+
+/* ---------- gates ---------- */
+const termsKey=()=>[D().price.vp,D().price.dc,D().rate,D().share,D().back,mix.key].join("|");
+const termsOk=()=>D().terms===termsKey();
+const proofOk=()=>D().proof&&D().proof.key===mix.key&&D().proof.ok;
+const passLive=()=>{const p=D().pass;return!!(p&&p.key===mix.key&&proofOk()&&rules().s==="ok"&&termsOk()&&D().posted)};
+function gates(){const m=money();return[
+  ["Buyer's conditional order",D().posted,"demand"],["Lab-verified supply",mix.q>0,"match"],["Proof passed",!!proofOk(),"proof"],
+  ["Rules screen green",rules().s==="ok","rules"],["Price and liability agreed",termsOk()&&m.gain>0,"deal"],["Passport valid",passLive(),"passport"],["Delivered and accepted",D().accepted>0,"ship"]]}
+
+/* ---------- signed ledger ---------- */
+let chain=[],anchor={n:0,h:"0".repeat(64)},snap=null,keys=null,queue=Promise.resolve();
+const canCrypto=!!(window.crypto&&crypto.subtle);
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join(""),unhex=s=>new Uint8Array((s.match(/../g)||[]).map(x=>parseInt(x,16))),enc=s=>new TextEncoder().encode(s);
+const EC={name:"ECDSA",namedCurve:"P-256"},SG={name:"ECDSA",hash:"SHA-256"};
+const sha=async s=>hex(await crypto.subtle.digest("SHA-256",enc(s)));
+const getKeys=async()=>keys||(keys=await crypto.subtle.generateKey(EC,false,["sign","verify"]));
+const sign=async s=>hex(await crypto.subtle.sign(SG,(await getKeys()).privateKey,enc(s)));
+function log(event,info){const rec={event,deal:M().label,...info},ep=epoch;return queue=queue.then(async()=>{if(!canCrypto||ep!==epoch)return;if(snap){chain=snap;snap=null}
+  const prev=chain.length?chain[chain.length-1].h:"0".repeat(64),h=await sha(prev+JSON.stringify(rec));chain.push({rec,prev,h,sig:await sign(h)});anchor={n:chain.length,h};if(view==="passport")await drawLedger()}).catch(e=>console.error(e))}
+async function verifyChain(){let p="0".repeat(64);for(let i=0;i<chain.length;i++){const e=chain[i];
+  if(e.prev!==p||await sha(e.prev+JSON.stringify(e.rec))!==e.h)return{at:i,why:"its contents no longer match its fingerprint"};
+  if(!await crypto.subtle.verify(SG,(await getKeys()).publicKey,unhex(e.sig),enc(e.h)))return{at:i,why:"it was not signed by the platform key"};p=e.h}
+  return chain.length!==anchor.n||p!==anchor.h?{at:chain.length,why:"records are missing compared with the published anchor"}:null}
+async function drawLedger(){if(!$("ledger"))return;
+  if(!canCrypto){$("chainMsg").textContent="This browser blocks signing. Open the page over https in a current browser.";return}
+  const bad=chain.length?await verifyChain():null;if(!$("ledger"))return;
+  $("chainMsg").innerHTML=!chain.length?"Empty. Actions you take are recorded here.":bad?`<span class="pill bad">Tampering caught</span> Record ${bad.at+1}: ${bad.why}.`:`<span class="pill ok">Intact</span> ${chain.length} signed records.`;
+  $("ledger").innerHTML=chain.map((e,i)=>`<div style="border-left:3px solid var(--${bad&&i>=bad.at?"bad":"ok"});padding:4px 8px;margin-bottom:5px;background:var(--bg);overflow-wrap:anywhere">#${i+1} <b>${esc(e.rec.event)}</b> ${e.h.slice(0,12)}…<br><span class="mute">${esc(Object.entries(e.rec).filter(([k])=>k!=="event").map(([k,v])=>k+": "+v).join(" · "))}</span></div>`).join("");
+  ["tamper","forge","cut"].forEach(i=>$(i).disabled=!chain.length||!!snap);$("restore").disabled=!snap}
+const saveSnap=()=>snap=chain.map(e=>({...e,rec:{...e.rec}}));
+
+/* ---------- views ---------- */
+const FLOW=[["demand","Demand"],["match","Match"],["proof","Proof"],["rules","Rules"],["deal","Deal"],["passport","Passport"],["ship","Dispatch"],["watch","Watch"]];
+const MORE=[["exchange","All buyers"],["logistics","Logistics"],["cash","Cash"],["business","Business"],["impact","Impact"],["why","Evidence"]];
+const card=(cls,html)=>`<div class="card ${cls}">${html}</div>`;
+const slider=(id,label,min,max,step,val,unit="")=>`<label for="${id}">${label}: <b id="${id}V">${val}${unit}</b></label><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}">`;
+const bind=(id,fn,unit="")=>{$(id).oninput=e=>{const v=+e.target.value;$(id+"V").textContent=v+unit;fn(v);update()}};
+const need=(txt,go,label)=>`<p><span class="pill warn">Locked</span> ${txt} <button data-go="${go}">${label}</button></p>`;
+const head=(t,l)=>`<h2>${t}</h2><p class="lead">${l}</p>`;
+let V={};
+
+V.demand={build(){const s=D().spec;return `<section class="card" style="margin-bottom:18px;border-left:4px solid var(--hot)"><h3>What Samanvay does</h3><p style="max-width:75ch">Usable factory by-products often end up in landfill because buyers cannot yet trust them. Samanvay is an exchange that starts from what the buyer needs, then proves a waste stream meets it before any truck moves, with pricing, logistics and traceability built in.</p><ol style="display:flex;flex-wrap:wrap;gap:6px 28px;margin:10px 0 6px;padding-left:18px"><li>Buyer posts a conditional order</li><li>Waste lots are matched and blended</li><li>Cheapest decisive tests run first</li><li>Rules, price and liability are agreed</li><li>Each batch is tested, shipped and watched</li></ol><p class="small mute">No test without a buyer, no truck without a batch report, no dispute without a named payer. Demo data throughout.</p></section>`+head("The buyer goes first","A foundry should not pay for tests when no one has asked for its material. The buyer posts a specification and a conditional order before any lab money is spent.")+
+ `<div class="grid">${card("c5",`<h3>${M().buyer}: what I will buy</h3>`+slider("need","Tonnes a year",200,2000,100,s.need," t")+slider("lmax","Maximum organics (LOI)",1,10,.5,s.lmax,"%")+slider("fmax",`Maximum ${M().fName.toLowerCase()}`,2,mat==="sand"?20:50,1,s.fmax,"%")+slider("mmax","Maximum moisture",2,10,.5,s.mmax,"%")+slider("vp","I pay today for virgin material, delivered, ₹/t",300,2000,50,D().price.vp)+`<button class="go" id="post" style="margin-top:12px">Post conditional order</button>`)}
+ ${card("c7 dark",`<h3>The order foundries see</h3><div id="order"></div>`)}
+ ${card("c12",`<h3>Buy in steps, never all at once</h3><div id="ladder" class="row" style="margin-top:10px;align-items:stretch"></div>`)}</div>`},
+ init(){const s=D().spec;bind("need",v=>s.need=v," t");bind("lmax",v=>s.lmax=v,"%");bind("fmax",v=>s.fmax=v,"%");bind("mmax",v=>s.mmax=v,"%");bind("vp",v=>D().price.vp=v);$("post").onclick=post},
+ paint(){const s=D().spec,m=money();$("post").disabled=D().posted;$("post").textContent=D().posted?"Order posted ✓":"Post conditional order";
+  $("order").innerHTML=`<p class="pill ${D().posted?"ok":"warn"}">${D().posted?"LIVE":"DRAFT"}</p><div class="big">${num(s.need)} t of ${M().label.toLowerCase()}</div><p>for ${M().use}</p><p class="mono">LOI ≤ ${s.lmax}% · ${M().fName} ≤ ${s.fmax}% · moisture ≤ ${s.mmax}%</p><p>Ceiling price today: <b class="mono">${rs(m.ceil)}/t</b> <span class="tag">ASSUMED</span></p><p class="mute">I commit to buy <b>if</b> independent tests pass, the rules screen is green and my trial truck is accepted. Until then either side can walk away.</p>`;
+  $("ladder").innerHTML=ladderHTML()}};
+const ladderHTML=()=>[{n:"Sample",t:"5 kg to the lab",k:-1},{n:"Trial truck",t:"20 t",k:0},{n:"Pilot lot",t:"200 t",k:1},{n:"Supply",t:`up to ${num(D().spec.need)} t`,k:2}].map(x=>{const done=x.k<0?!!proofOk():D().stage>x.k,now=x.k<0?D().posted&&!proofOk():x.k===D().stage&&passLive();
+  return`<div style="flex:1 1 130px;border:2px ${done||now?"solid":"dashed"} var(--${done?"ok":now?"hot":"line"});border-radius:12px;padding:10px"><h3>${done?"✓ ":""}${x.n}</h3><div class="mono small">${x.t}</div></div>`}).join("");
+function post(){if(D().posted)return;D().posted=true;log("conditional order posted",{tonnes:D().spec.need,buyer:M().buyer});update()}
+
+V.match={build(){const s=D().spec;return head("Match and blend","A lot that is too dirty alone can qualify when mixed with cleaner ones. Only lab-verified lots that pass leachate on their own may be mixed, so blending never hides a hazard.")+
+ `<div class="grid">${card("c12",`<div class="row" style="justify-content:space-between"><h3>Live supply network <span class="tag sim">SIMULATED</span></h3><label class="chk" style="margin:0"><input type="checkbox" id="blend" ${D().blend?"checked":""}>Blend lots (virtual silo)</label></div><div class="scroll"><svg id="net" viewBox="0 0 900 330" style="min-width:560px" role="img" aria-label="Animated supply network from foundries through a blend silo to the buyer"></svg></div>`)}
+ ${card("c4",`<h3>Blend against the order</h3><div id="meters"></div>`+slider("rad","Sourcing radius",10,200,5,s.rad," km"))}
+ ${card("c8 scroll",`<table id="lots"></table>`)}
+ ${card("c12",`<div id="chatBox"></div><details><summary><b>List your own lot with a form</b> (starts self-declared until a lab verifies it)</summary><form id="add" class="grid" style="margin-top:8px"><div class="c4"><label for="nName">Plant name</label><input id="nName" type="text" value="My plant" maxlength="24" required></div><div class="c3"><label for="nT">Tonnes</label><input id="nT" type="number" value="300" min="50" max="5000" required></div><div class="c3"><label for="nD">Distance km</label><input id="nD" type="number" value="30" min="1" max="500" required></div><div class="c4"><label for="nF">${M().fName} %</label><input id="nF" type="number" value="4" min="0" max="100" step=".1" required></div><div class="c3"><label for="nL">LOI %</label><input id="nL" type="number" value="2" min="0" max="30" step=".1" required></div><div class="c3"><label for="nW">Moisture %</label><input id="nW" type="number" value="4" min="0" max="30" step=".1" required></div><div class="c12"><button class="go">List lot</button> <span id="addMsg" class="small"></span></div></form></details>`)}</div>`},
+ init(){bind("rad",v=>D().spec.rad=v," km");$("blend").onchange=e=>{D().blend=e.target.checked;update()};
+  $("add").onsubmit=e=>{e.preventDefault();if(D().lots.length>=7){$("addMsg").textContent="The demo holds 7 lots. Press Reset to start again.";return}
+   const id=String.fromCharCode(80+D().lots.length);D().lots.push(lot(id,$("nName").value.trim()||"Unnamed",+$("nT").value,+$("nD").value,+$("nF").value,+$("nL").value,+$("nW").value,true,false,false));$("addMsg").textContent=`Lot ${id} listed. Verify it to use it.`;update()}},
+ paint(){chatPaint();const s=D().spec,L=D().lots,used=Object.fromEntries(mix.parts.map(p=>[p[0].id,p[1]])),H=330,gap=H/L.length;
+  let svg=`<rect x="520" y="70" width="90" height="190" rx="14" fill="var(--field)" stroke="var(--mute)" stroke-width="2"/><text x="565" y="58" text-anchor="middle" font-size="13">Virtual silo</text>`,y=260;
+  mix.parts.forEach(p=>{const i=L.indexOf(p[0]),h=186*p[1]/s.need;y-=h;svg+=`<rect class="pop" x="523" y="${y}" width="84" height="${h}" fill="${COL[i%7]}"/><text x="565" y="${y+h/2+4}" text-anchor="middle" font-size="12" style="fill:#fff">${p[0].id} · ${num(p[1])} t</text>`});
+  L.forEach((o,i)=>{const cy=gap*i+gap/2,u=used[o.id],path=`M230 ${cy}C380 ${cy} 380 165 520 165`;
+   svg+=`<path d="${path}" fill="none" stroke="${u?COL[i%7]:"var(--line)"}" stroke-width="${u?3+u/100:1.5}" class="${u?"flow":""}"/>`;
+   if(u&&!still)for(let k=0;k<2;k++)svg+=`<circle r="5" fill="${COL[i%7]}" stroke="#fff"><animateMotion dur="2.6s" begin="-${k*1.3+i*.2}s" repeatCount="indefinite" path="${path}"/></circle>`;
+   svg+=`<g transform="translate(196 ${cy-10})"><path d="M0 22V4l10 6V4l10 6V4l14 8v10z" fill="${u?COL[i%7]:"var(--field)"}" stroke="${o.hold?"var(--bad)":COL[i%7]}" stroke-width="1.5"/></g><text x="186" y="${cy-1}" text-anchor="end" font-size="13">${esc(o.name)}</text><text x="186" y="${cy+14}" text-anchor="end" font-size="11" style="fill:var(--${o.hold?"bad":"mute"})">${u?num(u)+" t used":why(o)?why(o).split(":")[0]:"standby"} · ${o.d} km</text>`});
+  svg+=`<path d="M610 165H760" fill="none" stroke="${mix.q?"var(--ok)":"var(--line)"}" stroke-width="10" class="${mix.q?"flow":""}"/><circle cx="805" cy="165" r="46" fill="var(--field)" stroke="var(--ok)" stroke-width="3"/><path d="M784 183h42v-15h-10v-20h-15v11h-17z" fill="var(--ok)"/><text x="805" y="232" text-anchor="middle" font-size="13">${M().buyer}</text><text x="805" y="249" text-anchor="middle" font-size="12" style="fill:var(--mute)">${num(mix.q)} of ${num(s.need)} t</text>`;
+  $("net").innerHTML=svg;
+  const meter=(n,v,lim,max)=>`<label>${n} <b>${mix.q?v.toFixed(2)+"%":"–"}</b> of ${lim}%</label><div style="height:11px;background:var(--bg);border-radius:9px;position:relative"><div style="height:100%;border-radius:9px;width:${Math.min(100,v/max*100)}%;background:var(--${v>lim?"bad":"ok"})"></div><div style="position:absolute;left:${lim/max*100}%;top:-3px;bottom:-3px;width:2px;background:var(--bad)"></div></div>`;
+  const alone=L.filter(o=>!why(o)&&fits(o)).reduce((a,o)=>a+o.t,0),extra=mix.q-Math.min(alone,s.need);
+  $("meters").innerHTML=meter("Organics (LOI)",mix.l,s.lmax,12)+meter(M().fName,mix.f,s.fmax,M().fMax)+meter("Moisture",mix.m,s.mmax,12)+`<p style="margin-top:10px">${!mix.q?'<span class="pill bad">No match</span> Loosen a limit or widen the radius.':extra>0&&D().blend?`<span class="pill ok">+${num(extra)} t rescued</span> Clean lots alone give ${num(Math.min(alone,s.need))} t.`:`<span class="pill ${mix.q<s.need?"warn":"ok"}">${mix.q<s.need?"Part filled":"Filled"}</span> ${num(mix.q)} t matched.`}</p><p class="small mute">Assumes values blend by weight and keeps LOI 0.5 points under the limit. A blend still needs its own tests.</p>`;
+  $("lots").innerHTML=`<tr><th>Lot</th><th>Plant</th><th class="n">t</th><th class="n">${M().fName} %</th><th class="n">LOI %</th><th class="n">Water %</th><th>Status</th></tr>`+L.map((o,i)=>`<tr><td><b style="color:${COL[i%7]}">${o.id}</b></td><td>${esc(o.name)}</td><td class="n">${num(o.t)}</td><td class="n">${o.f}</td><td class="n">${o.l}</td><td class="n">${o.m}</td><td>${!o.ver?`<button data-ver="${o.id}">Send sample to lab</button>`:why(o)?`<span class="pill" title="${why(o)}">${why(o)}</span>`:`<span class="pill ${fits(o)?"ok":"warn"}">${fits(o)?"Fits alone":"Blend only"}</span>`}</td></tr>`).join("");
+  $("lots").querySelectorAll("[data-ver]").forEach(b=>b.onclick=()=>verifyLot(b.dataset.ver,b))}};
+async function verifyLot(id,btn){const o=D().lots.find(x=>x.id===id),ep=epoch,m=mat;if(!o)return;if(btn){btn.disabled=true;btn.textContent="Lab testing…"}await sleep(1200);if(ep!==epoch)return;o.ver=true;o.le=true;log("lot verified by lab (simulated)",{lot:id});if(m===mat)update()}
+
+V.proof={build(){return head("ProofPath: the cheapest route to yes or no","Tests run in order of failure chance per rupee, after prerequisites, and stop at the first fail.")+
+ `<div class="grid">${card("c12",`<div class="row"><label for="scen" style="margin:0">Demo switch, what the lab finds</label><select id="scen" style="width:auto"><option value="">All healthy</option><option value="2">Trial mix fails</option><option value="3">Hidden leachate problem</option></select><button class="go" id="run">Run tests</button></div><div id="pLock"></div><div id="tests" class="row" style="margin-top:12px;align-items:stretch"></div><p id="pMsg" aria-live="polite"></p>`)}
+ ${card("c6",`<h3>Who pays for proof <span class="tag prop">PROPOSED</span></h3><div id="split"></div>`)}
+ ${card("c6",`<h3>Share proof between buyers</h3><p class="small mute">Material tests can be shared. Each buyer still runs its own trial mix.</p>`+slider("pool","Buyers sharing one blend",1,5,1,D().pool)+`<div class="big" id="poolCost"></div><p class="small mute" id="exp"></p>`)}</div>`},
+ init(){$("scen").value=D().scen==="ok"?"":D().scen;$("scen").onchange=e=>D().scen=e.target.value||"ok";$("run").onclick=runProof;bind("pool",v=>D().pool=v)},
+ paint(){$("pLock").innerHTML=!D().posted?need("No buyer has committed yet, so no test money is spent.","demand","Go to demand"):!mix.q?need("No verified supply meets the order.","match","Go to match"):"";$("run").disabled=busy||!D().posted||!mix.q;drawTests(proofOk()||(D().proof&&D().proof.key===mix.key)?D().proof.st:{});
+  if(D().proof&&D().proof.key!==mix.key)$("pMsg").textContent="The blend changed, so earlier results no longer apply.";else if(D().proof)$("pMsg").innerHTML=D().proof.msg;else if(!busy)$("pMsg").textContent="";
+  const bar=[["Foundry: material tests",2500,"var(--sand)"],["Buyer: trial mix",8000,"var(--ok)"],["Shared: leachate",15000,"var(--flow)"]];
+  $("split").innerHTML=`<div style="display:flex;height:30px;border-radius:8px;overflow:hidden;margin:10px 0">${bar.map(b=>`<div style="flex:${b[1]};background:${b[2]}"></div>`).join("")}</div>${bar.map(b=>`<div class="row" style="justify-content:space-between"><span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${b[2]}"></span> ${b[0]}</span><span class="mono">${rs(b[1])}</span></div>`).join("")}<p class="small mute">Per blend. The foundry's share is repaid by the buyer over the trial and pilot lots. See Cash.</p>`;
+  const k=D().pool;$("poolCost").textContent=rs(8000+17500/k)+" per buyer";
+  let a=1,e=0,c=0;for(const i of ORDER){e+=TEST_C[i]*a;c+=a;a*=TEST_P[i]}
+  $("exp").textContent=`On assumed pass rates, stop-on-fail averages ${rs(e)} of ₹25,500 and ${c.toFixed(1)} of 4 tests. That is about ${Math.round((1-e/25500)*100)}% less money and ${Math.round((1-c/4)*100)}% fewer tests.`}};
+function drawTests(st){if(!$("tests"))return;$("tests").innerHTML=ORDER.map((t,i)=>{const s=st[t]||"",col={run:"flow",pass:"ok",fail:"bad"}[s]||"line",fill={run:.55,pass:.9,fail:.9}[s]||.2;
+ return`<div style="flex:1 1 140px;border:2px solid var(--${col});border-radius:12px;padding:10px;text-align:center;opacity:${s==="skip"?.45:1}"><div class="small mute">Step ${i+1}</div><svg viewBox="0 0 40 50" style="width:46px;margin:4px auto"><clipPath id="fl${i}"><path d="M15 6V18L4 42q-2 5 3 5h26q5 0 3-5L25 18V6z"/></clipPath><rect clip-path="url(#fl${i})" x="0" y="${47-41*fill}" width="40" height="45" fill="var(--${s?col:"sand"})" opacity=".8"/><path d="M13 5h14M15 6V18L4 42q-2 5 3 5h26q5 0 3-5L25 18V6" fill="none" stroke="var(--ink)" stroke-width="2"/>${s==="run"&&!still?'<circle cx="20" r="2.5" fill="#fff"><animate attributeName="cy" values="44;24" dur=".6s" repeatCount="indefinite"/></circle>':""}</svg><b>${M().tests[t]}</b><div class="mono">${rs(TEST_C[t])}</div><div class="small">${{run:"Testing…",pass:"PASS",fail:"FAIL",skip:"Skipped, money saved"}[s]||"Waiting"}</div></div>`}).join("")}
+async function runProof(){
+  if(busy||!D().posted||!mix.q)return;busy=true;const d=D(),m=mat,key=mix.key,ep=epoch,s=d.spec,x={...mix},st={};d.proof=null;let spent=0,ok=true;update();
+  for(const t of ORDER){if(!ok){st[t]="skip";continue}st[t]="run";if(m===mat)drawTests(st);await sleep(750);if(ep!==epoch)return;
+    spent+=TEST_C[t];ok=t===0?x.f<=s.fmax&&x.m<=s.mmax:t===1?x.l<=s.lmax:d.scen!==String(t);st[t]=ok?"pass":"fail";if(m===mat)drawTests(st)}
+  busy=false;const msg=ok?`<span class="pill ok">Qualified</span> ${num(x.q)} t blend passed all four tests for ${rs(spent)}.`:`<span class="pill bad">Rejected</span> Stopped at the first failure after ${rs(spent)}${spent<25500?", saving "+rs(25500-spent):""}.`;
+  d.proof={key,ok,spent,st,msg};log(ok?"tests passed":"tests failed",{blend:blendText(x),spent_rs:spent});update();
+}
+const blendText=x=>x.parts.map(p=>`${p[0].id} ${p[1]}t`).join(" + ")||"none";
+
+V.rules={build(){return head("Rules screen","It prepares evidence and points to a route. The State Pollution Control Board decides, and a named reviewer signs.")+
+ `<div class="grid">${card("c7",`<div id="evid"></div><button id="simEv" style="margin-top:8px">Simulate: all evidence received</button>`)}${card("c5",`<div class="row" id="light"></div><h3 id="route" style="margin-top:12px"></h3><p id="whyR"></p><p class="small mute">Screen only, not legal advice.</p>`)}</div>`},
+ init(){$("simEv").onclick=()=>{rules().need.forEach(x=>D().ev[x[0]]=true);log("evidence attached (simulated)",{route:rules().route});update()}},
+ paint(){const r=rules(),e=D().ev,list=[...r.need,...(mat==="sand"?[["listed","Listed in a HOWM hazardous or other waste schedule"]]:[]),["risk","A risk was found in this use"]];
+  $("evid").innerHTML=`<h3>Evidence on file</h3>`+list.map(q=>`<label class="chk"><input type="checkbox" id="ev_${q[0]}" ${e[q[0]]?"checked":""}>${q[1]}</label>`).join("");
+  list.forEach(q=>$("ev_"+q[0]).onchange=ev=>{e[q[0]]=ev.target.checked;update()});
+  $("light").innerHTML=["bad","warn","ok"].map(k=>`<div style="width:46px;height:46px;border-radius:50%;background:${r.s===k?`var(--${k})`:"var(--bg)"};box-shadow:${r.s===k?`0 0 22px var(--${k})`:"none"}" class="${r.s===k?"pop":""}"></div>`).join("");
+  $("route").textContent=r.route;$("whyR").textContent=r.why}};
+
+const LIAB=[["Lot fails the pre-dispatch test","Foundry","Truck never leaves. Foundry pays the retest.",0],["Wet load: moisture above limit on arrival","Transporter","Covered-truck clause. Price is paid on dry tonnes.",1],["More than 2% weight missing","Transporter","Payment freezes until weighbridges are reconciled.",1],["Load does not match its batch report","Foundry","Independent retest decides. Load goes to a second home or returns.",0],["Lab report proves wrong","Lab","Liability capped by contract, so an insurer is still needed.",2],["Buyer refuses a load that passes","Buyer","Buyer pays freight both ways.",3]];
+V.deal={build(){return head("Price and liability, agreed before the first truck","Buyers fear damage to their product and foundries fear returned loads. Both risks are written down and signed up front.")+
+ `<div class="grid">${card("c4",slider("dc","Disposal cost avoided ₹/t",0,1000,50,D().price.dc)+slider("rate","Truck rate ₹/t/km",2,14,.5,D().rate)+slider("share","Foundry's share of the gain",0,100,5,D().share,"%")+`<label class="chk"><input type="checkbox" id="back" ${D().back?"checked":""}>Use return trucks (assumed 35% cheaper)</label>`)}
+ ${card("c8",`<h3>Deal zone, ₹ per dry tonne <span class="tag">ASSUMED</span></h3><div class="scroll"><svg id="zone" viewBox="0 0 700 120" style="min-width:460px" role="img" aria-label="Price zone between foundry floor and buyer ceiling"></svg></div><div id="nums" class="row" style="gap:26px"></div><div class="small mute" style="margin-top:8px">2,000 scenarios before testing: costs move ±25%, loads get rejected and tests can fail. Green bars make money, red bars lose.</div><svg id="hist" viewBox="0 0 700 90" role="img" aria-label="Histogram of system gain"></svg><p class="small mute" id="costs"></p>`)}
+ ${card("c12",`<h3>If something goes wrong, who pays? <span class="tag prop">PROPOSED TERMS</span></h3><div class="grid" style="margin-top:8px"><div class="c7" id="causes" style="display:flex;flex-direction:column;gap:6px"></div><div class="c5"><svg id="who" viewBox="0 0 320 210" role="img" aria-label="Which party pays"></svg><p id="whoTxt"></p></div></div><p class="small"><b>Not covered:</b> losses in the buyer's finished product after acceptance. That needs an insurer, and none has agreed yet.</p><button class="go" id="accept">Both parties accept these terms</button>`)}
+ ${card("c12",`<details><summary><b>SpecSure load guarantee calculator</b> (hypothesis, needs an insurer)</summary>${slider("fee","Guarantee fee ₹/t",10,150,5,D().fee)}${slider("rej","Loads rejected",0,15,.5,D().rej,"%")}${slider("gt","Guaranteed tonnes a year",1000,100000,1000,D().gt," t")}<p id="gout"></p></details>`)}</div>`},
+ init(){bind("dc",v=>D().price.dc=v);bind("rate",v=>D().rate=v);bind("share",v=>D().share=v,"%");bind("fee",v=>D().fee=v);bind("rej",v=>D().rej=v,"%");bind("gt",v=>D().gt=v," t");$("back").onchange=e=>{D().back=e.target.checked;update()};
+  $("causes").innerHTML=LIAB.map((l,i)=>`<button data-l="${i}" style="text-align:left">${l[0]}</button>`).join("");$("causes").querySelectorAll("button").forEach(b=>b.onclick=()=>{D().liab=+b.dataset.l;update()});$("accept").onclick=acceptTerms},
+ paint(){const m=money(),deal=m.gain>0&&mix.q>0,lo=Math.min(m.floor,m.ceil,0)-100,hi=Math.max(m.floor,m.ceil,0)+100,X=v=>20+(v-lo)/(hi-lo)*660;
+  $("zone").innerHTML=!mix.q?'<text x="20" y="60">Match some material first.</text>':`<path d="M20 60H680" stroke="var(--line)" stroke-width="4"/><path d="M${X(0)} 32V88" stroke="var(--mute)" stroke-dasharray="3 3"/><text x="${X(0)}" y="26" text-anchor="middle" font-size="12">₹0</text>${deal?`<rect x="${X(m.floor)}" y="45" width="${X(m.ceil)-X(m.floor)}" height="30" rx="8" fill="var(--ok)" opacity=".2"/><path d="M${X(m.floor)} 60H${X(m.ceil)}" stroke="var(--ok)" stroke-width="5" class="flow"/><circle cx="${X(m.price)}" cy="60" r="12" fill="var(--hot)" stroke="#fff" stroke-width="3"/>`:""}<text x="${X(m.floor)}" y="105" font-size="12">Foundry floor ${rs(m.floor)}</text><text x="${X(m.ceil)}" y="${X(m.ceil)-X(m.floor)<330?119:105}" text-anchor="end" font-size="12">Buyer ceiling ${rs(m.ceil)}</text>`;
+  const k=(n,v,c="ink")=>`<div><div class="small mute">${n}</div><div class="big" style="color:var(--${c})">${v}</div></div>`;
+  $("nums").innerHTML=k("Suggested price",deal?rs(m.price):"No deal")+k("Buyer saves /t",deal?rs(m.ceil-m.price):"–","ok")+k("Foundry gains /t",deal?rs(m.price-m.floor):"–","warn")+k("Pays, before testing",mix.q?Math.round(m.p0*100)+"%":"–",m.p0>=.8?"ok":"bad")+k("Pays, after proof",mix.q?Math.round(m.p*100)+"%":"–",m.p>=.8?"ok":"bad")+k("Proof pays back after",mix.q&&isFinite(m.payback)?num(m.payback)+" t":"–");
+  const mn=Math.min(...m.before),mx=Math.max(...m.before),B=Array(30).fill(0);m.before.forEach(v=>B[Math.min(29,Math.floor((v-mn)/(mx-mn||1)*30))]++);const top=Math.max(...B);
+  $("hist").innerHTML=mix.q?B.map((c,i)=>`<rect x="${20+i*22}" y="${72-c/top*68}" width="19" height="${c/top*68}" rx="3" fill="var(--${mn+(i+.5)/30*(mx-mn)>0?"ok":"bad"})"/>`).join("")+`<text x="20" y="87" font-size="11">${rs(mn)}/t</text><text x="680" y="87" text-anchor="end" font-size="11">${rs(mx)}/t</text>`:"";
+  $("costs").textContent=mix.q?`Per dry tonne: virgin delivered ${rs(m.V)}, freight ${rs(m.fr)} (${Math.round(mix.d)} km, water included), monsoon ${rs(m.store)}, processing ${rs(m.proc)}, proof ${rs(m.prf)}, risk reserve ${rs(m.risk)}. A 20 t trial alone does not recover the proof cost.`:"";
+  const L=LIAB[D().liab];$("causes").querySelectorAll("button").forEach((b,i)=>b.classList.toggle("on",i===D().liab));
+  const P=[["Foundry",60,50],["Transporter",260,50],["Lab",60,160],["Buyer",260,160]];
+  $("who").innerHTML=P.map((p,i)=>{const hit=p[0]===L[1];return`<path d="M160 105L${p[1]} ${p[2]}" stroke="var(--${hit?"bad":"line"})" stroke-width="${hit?5:2}" class="${hit?"flow":""}"/><circle cx="${p[1]}" cy="${p[2]}" r="${hit?44:36}" fill="${hit?"var(--bad)":"var(--field)"}" stroke="var(--mute)" class="${hit?"pop":""}"/><text x="${p[1]}" y="${p[2]+4}" text-anchor="middle" font-size="12" style="fill:${hit?"#fff":"var(--ink)"}">${p[0]}</text>`}).join("")+`<circle cx="160" cy="105" r="22" fill="var(--hot)"/><text x="160" y="111" text-anchor="middle" font-size="16" style="fill:#fff">₹</text>`;
+  $("whoTxt").innerHTML=`<b>${L[1]} pays.</b> ${L[2]}`;
+  $("accept").disabled=termsOk()||!deal;$("accept").textContent=termsOk()?"Terms accepted by both ✓":deal?"Both parties accept these terms":"No profitable deal to accept";
+  const claim=D().rej/100*(2*m.fr+m.proc),net=(D().fee-claim)*D().gt;
+  $("gout").innerHTML=`Expected claims ${rs(claim)}/t (two-way freight and processing only). Margin <b style="color:var(--${net<0?"bad":"ok"})">${rs(net)} a year</b> before insurance, capital and staff.`}};
+function acceptTerms(){if(termsOk()||!(money().gain>0&&mix.q))return;D().terms=termsKey();log("liability terms accepted",{price_rs_t:Math.round(money().price)});update()}
+
+V.passport={build(){return head("A passport anyone can check","It binds supplier lots, buyer, use and test results, signed in your browser. A signature shows the record is unchanged. It cannot show the sample was representative.")+
+ `<div class="grid">${card("c6",`<div id="pass"></div>`)}${card("c6",`<h3>Buyer's gate check</h3><p class="small mute">This is the text inside the QR code. Change one character, then verify.</p><textarea id="qrText" aria-label="QR code contents"></textarea><div class="row"><button id="ver" class="go">Verify signature</button><button id="alter">Change one digit</button></div><p id="verMsg" aria-live="polite"></p>`)}
+ ${card("c12",`<h3>Tamper-evident ledger</h3><p id="chainMsg"></p><div id="ledger" class="mono small" style="max-height:220px;overflow:auto"></div><div class="row" style="margin-top:8px"><button id="tamper">Edit a record</button><button id="forge">Forge and re-sign</button><button id="cut">Delete last record</button><button id="restore">Restore</button></div>`)}</div>`},
+ init(){$("ver").onclick=verifyQR;$("alter").onclick=()=>{$("qrText").value=$("qrText").value.replace(/"q":(\d)/,(a,n)=>'"q":'+((+n+1)%10));$("verMsg").textContent="Changed. Now verify."};
+  $("tamper").onclick=()=>{saveSnap();chain[0].rec.event="edited by someone";drawLedger()};
+  $("forge").onclick=async()=>{saveSnap();chain[0].rec.event="forged record";const k=await crypto.subtle.generateKey(EC,false,["sign","verify"]);let p="0".repeat(64);for(const e of chain){e.prev=p;e.h=await sha(p+JSON.stringify(e.rec));e.sig=hex(await crypto.subtle.sign(SG,k.privateKey,enc(e.h)));p=e.h}drawLedger()};
+  $("cut").onclick=()=>{saveSnap();chain.pop();drawLedger()};$("restore").onclick=()=>{chain=snap;snap=null;drawLedger()}},
+ paint(){const p=D().pass,miss=gates().slice(0,5).filter(g=>!g[1]);
+  if(!p){$("pass").innerHTML=`<h3>Not issued yet</h3>${miss.length?miss.map(g=>`<p><span class="pill warn">Open</span> ${g[0]} <button data-go="${g[2]}">Fix</button></p>`).join(""):"<p>Every gate is green.</p>"}<button class="go" id="issue" ${miss.length||!canCrypto?"disabled":""}>Issue signed passport</button>`;$("qrText").value=""}
+  else{const ok=passLive();$("pass").innerHTML=`<div class="row" style="justify-content:space-between"><h3>Qualification passport ${p.id}</h3><span class="pill ${ok?"ok":"bad"}">${ok?"VALID":"SUSPENDED"}</span></div><div class="row" style="align-items:flex-start;margin-top:10px"><div id="qr" style="width:170px;background:#fff;border:1px solid var(--line);padding:8px;border-radius:8px"></div><div class="small" style="flex:1 1 160px">${esc(p.body.lots)}<br>${num(p.body.q)} t · LOI ${p.body.loi}% · ${M().fName.toLowerCase()} ${p.body.fines}% · water ${p.body.water}%<br>Use: ${M().use}<br>Valid to ${p.body.until}<br><b>Demo record, not an approval</b></div></div>${ok?"":`<p>The blend, evidence or terms changed after issue.</p><button class="go" id="issue" ${miss.length?"disabled":""}>Issue a new passport</button>`}`;
+   const q=qrcode(0,"L");q.addData(p.text);q.make();$("qr").innerHTML=q.createSvgTag({scalable:true,margin:0});if(!$("qrText").value)$("qrText").value=p.text}
+  if($("issue"))$("issue").onclick=issue;drawLedger()}};
+async function issue(){if(!canCrypto||busy||gates().slice(0,5).some(g=>!g[1])||passLive())return;busy=true;const d=D(),x=mix,ep=epoch;
+  const body={id:"SMV-"+String(chain.length+1).padStart(4,"0"),lots:blendText(x),q:x.q,loi:x.l.toFixed(2),fines:x.f.toFixed(2),water:x.m.toFixed(1),until:new Date(Date.now()+90*864e5).toISOString().slice(0,10),demo:true};
+  const b=JSON.stringify(body),text=JSON.stringify({b:body,sig:await sign(b)});busy=false;if(ep!==epoch)return;d.pass={id:body.id,key:x.key,body,text};d.stage=0;log("passport issued",{id:body.id,blend:body.lots});update()}
+async function verifyQR(){let ok=false;try{const o=JSON.parse($("qrText").value);ok=await crypto.subtle.verify(SG,(await getKeys()).publicKey,unhex(o.sig),enc(JSON.stringify(o.b)))}catch(e){}
+  $("verMsg").innerHTML=ok?'<span class="pill ok">Genuine</span> Signed by the platform and unchanged.':'<span class="pill bad">Do not accept</span> The signature does not match.'}
+
+const SHIP=[["clean","A normal day"],["test","Batch fails the pre-dispatch test"],["wet","Rain: the load arrives too wet"],["lost","3% of the load goes missing"],["mismatch","Buyer's retest disagrees with the report"]];
+V.ship={build(){return head("Test each batch before it moves","A truck leaves only with a passing batch report. Money is released only after both weighbridges agree and the buyer accepts. All payments are simulated.")+
+ `<div class="grid">${card("c12",`<div class="row"><label for="ship" style="margin:0">Demo switch</label><select id="ship" style="width:auto">${SHIP.map(s=>`<option value="${s[0]}">${s[1]}</option>`).join("")}</select><button class="go" id="go">Dispatch</button><label class="chk" style="margin:0"><input type="checkbox" id="fb" ${D().fallbackOk?"checked":""}>Second home pre-cleared (${M().fallback})</label></div><div id="sLock"></div><div class="scroll"><svg id="road" viewBox="0 0 900 250" style="min-width:600px" role="img" aria-label="Animated truck route"></svg></div><p id="sMsg" aria-live="polite"></p>`)}
+ ${card("c6",`<h3>Ladder</h3><div id="ladder" class="row" style="margin-top:8px;align-items:stretch"></div>`)}${card("c6 scroll",`<h3>Batch log</h3><table id="bl"></table>`)}</div>`},
+ init(){$("ship").value=D().ship;$("ship").onchange=e=>D().ship=e.target.value;$("fb").onchange=e=>D().fallbackOk=e.target.checked;$("go").onclick=dispatch},
+ paint(){$("sLock").innerHTML=!passLive()?need("No valid passport for this blend.","passport","Go to passport"):"";const t=stageTonnes();$("go").disabled=busy||!passLive()||t<=0;$("go").textContent=t>0?`Dispatch ${STAGES[Math.min(D().stage,2)].n.toLowerCase()}: ${num(t)} t`:"Passport tonnage used up";
+  drawRoad();$("sMsg").innerHTML=D().msg.ship||"";$("ladder").innerHTML=ladderHTML();
+  $("bl").innerHTML="<tr><th>Batch</th><th class=n>t</th><th>Result</th></tr>"+(D().batches.length?D().batches.map((b,i)=>`<tr><td>${i+1}. ${b.n}</td><td class="n">${num(b.t)}</td><td><span class="pill ${b.c}">${b.r}</span></td></tr>`).join(""):'<tr><td colspan="3" class="mute">No batches yet.</td></tr>')}};
+const stageTonnes=()=>{const left=Math.max(0,mix.q-D().accepted);return D().stage>=2?left:Math.min(left,STAGES[D().stage].t)};
+const truck=(c)=>`<g transform="translate(-30 -34)"><rect width="40" height="24" rx="3" fill="${c}"/><path d="M42 7h13l8 9v8H42z" fill="var(--ink)"/><circle cx="10" cy="28" r="6" fill="var(--mute)"/><circle cx="50" cy="28" r="6" fill="var(--mute)"/></g>`;
+const STOPS=[[70,"Lot yard"],[220,"Batch gate"],[380,"Weighbridge out"],[590,"Weighbridge in"],[810,"Buyer"]];
+function drawRoad(pos,colr){if(!$("road"))return;
+  $("road").innerHTML=`<path d="M40 100H850" stroke="#2b3557" stroke-width="34" stroke-linecap="round"/><path d="M40 100H850" stroke="#8793bd" stroke-width="3" class="flow"/><path id="alt" d="M590 118Q600 205 720 205" fill="none" stroke="#2b3557" stroke-width="22"/><circle cx="740" cy="205" r="22" fill="var(--field)" stroke="var(--warn)" stroke-width="2"/><text x="772" y="202" font-size="12">Second home</text><text x="772" y="218" font-size="11" style="fill:var(--mute)">${M().fallback}</text>`+
+  STOPS.map(s=>`<circle cx="${s[0]}" cy="100" r="9" fill="var(--field)" stroke="var(--mute)" stroke-width="3"/><text x="${s[0]}" y="140" text-anchor="middle" font-size="12">${s[1]}</text>`).join("")+`<g id="trk" transform="translate(${pos?pos[0]:70} ${pos?pos[1]:100})">${truck(colr||"var(--sand)")}</g>`}
+function drive(a,b,ms,colr){return new Promise(res=>{if(!$("road"))return setTimeout(res,still?10:ms);const t0=performance.now();const f=t=>{const k=still?1:Math.min(1,(t-t0)/ms),e=k*k*(3-2*k),g=$("trk");if(g){g.setAttribute("transform",`translate(${a[0]+(b[0]-a[0])*e} ${a[1]+(b[1]-a[1])*e})`);g.innerHTML=truck(colr||"var(--sand)")}k<1?requestAnimationFrame(f):res()};requestAnimationFrame(f)})}
+async function dispatch(){
+  const t=D()&&stageTonnes();if(busy||!passLive()||t<=0)return;busy=true;const d=D(),m=mat,ep=epoch,x=mix,mo=money(),sc=d.ship,stage=d.stage,name=STAGES[stage].n;
+  const say=s=>{d.msg.ship=s;if(m===mat&&$("sMsg"))$("sMsg").innerHTML=s},end=(c,r,s)=>{d.batches.push({n:name,t,c,r});busy=false;log("batch "+r,{stage:name,tonnes:t});say(s);if(m===mat)update()};
+  update();drawRoad();say(`${name}: sampling ${num(t)} t at the yard…`);await drive([70,100],[220,100],700);if(ep!==epoch)return;
+  if(sc==="test")return end("bad","held at gate",`<span class="pill bad">Truck not released</span> The batch report failed. Cost: one retest, no freight, no rejected load at the buyer.`);
+  say("Batch report passed. Weighing out…");await drive([220,100],[380,100],700);await drive([380,100],[590,100],1200);if(ep!==epoch)return;
+  if(sc==="lost")return end("bad","payment frozen",`<span class="pill bad">Payment frozen</span> ${num(t*.03)} t missing between weighbridges. The transporter must reconcile it.`);
+  if(sc==="wet"||sc==="mismatch"){const freight=mo.fr*t;
+    if(d.fallbackOk){say("Load fails on arrival. Diverting to the pre-cleared second home…");await drive([590,100],[610,185],500,"var(--warn)");await drive([610,185],[715,205],600,"var(--warn)");if(ep!==epoch)return;return end("warn","diverted",`<span class="pill warn">Diverted, not dumped</span> ${sc==="wet"?"The transporter":"The foundry"} carries the price difference. This avoids a return trip of about ${rs(freight)}. The second use needs its own proof and permission.`)}
+    say("Load fails on arrival. Returning to the yard…");await drive([590,100],[70,100],1500,"var(--bad)");if(ep!==epoch)return;return end("bad","returned",`<span class="pill bad">Returned</span> ${sc==="wet"?"The transporter":"The foundry"} pays about ${rs(2*freight)} in two-way freight.`)}
+  await drive([590,100],[810,100],900,"var(--ok)");if(ep!==epoch)return;d.accepted+=t;d.stage=Math.min(2,stage+1);
+  end("ok","accepted",`<span class="pill ok">Accepted</span> ${num(t)} t. Simulated payment of ${rs(mo.price*t)} released${mo.price<0?" (the foundry pays the buyer)":""}.`);
+}
+
+/* ---------- drift ---------- */
+let rng=12345;const rand=()=>(rng=rng*48271%2147483647)/2147483647,gauss=()=>Math.sqrt(-2*Math.log(rand()||1e-9))*Math.cos(6.283*rand());
+const SD=.3;
+function series(o){rng=12345;return{id:o.id,base:o.l,x:Array.from({length:30},()=>Math.max(0,o.l+SD*gauss())),on:false,alarm:false,shift:0,after:0,msg:""}}
+function ensureDrift(){const d=D();if(d.drift&&d.drift.on)return;const top=[...mix.parts].sort((a,b)=>b[1]-a[1])[0];if(!top){return}if(!d.drift||d.drift.id!==top[0].id||d.drift.base!==top[0].l){const msg=d.drift&&d.drift.keep?d.drift.msg:"";d.drift=series(top[0]);d.drift.msg=msg;d.drift.keep=!!msg}}
+function ewma(a){const b=a.x.slice(0,20),m=b.reduce((s,v)=>s+v)/20,sd=Math.sqrt(b.reduce((s,v)=>s+(v-m)**2,0)/19);let z=m,al=-1;const zs=a.x.map((v,i)=>{z=.3*v+.7*z;const w=3.93*sd*Math.sqrt(.3/1.7*(1-.7**(2*(i+1))));if(i>=20&&al<0&&Math.abs(z-m)>w)al=i;return{z,w}});return{m,zs,al}}
+V.watch={build(){return head("Proof expires when the material changes","Each new batch is compared with the first 20. When the moving average (EWMA) drifts, the lot is held, the passport is suspended and the blend is solved again.")+
+ card("",`<div class="row"><button class="go" id="drift">${M().processName}</button><button id="retest">Retest the held lot</button><span class="small mute" id="mon"></span></div><p id="dMsg" aria-live="polite"></p><div class="scroll"><svg id="chart" viewBox="0 0 900 230" style="min-width:560px" role="img" aria-label="Live control chart of organics per batch"></svg></div><p class="small mute">Organics (LOI %) per batch <span class="tag sim">SIMULATED</span>. Limit width 3.93 gives about a 5% false alarm chance over 40 batches.</p>`)},
+ init(){$("drift").onclick=startDrift;$("retest").onclick=retest},
+ paint(){ensureDrift();const a=D().drift;$("drift").disabled=!a||a.on;$("retest").disabled=!a||!(a.alarm&&a.after>=8);$("mon").textContent=a?`Watching lot ${a.id}`:"No lot to watch";$("dMsg").innerHTML=a?a.msg:"";chart()}};
+function chart(){const a=D().drift;if(!$("chart")||!a)return;const e=ewma(a),from=Math.max(0,a.x.length-50),n=a.x.length-from,ym=Math.max(6,...a.x.slice(from))+.5,X=i=>44+(i-from)*(840/Math.max(n-1,1)),Y=v=>200-v/ym*180,path=q=>q.map((v,i)=>(i?"L":"M")+X(i+from).toFixed(1)+" "+Y(v).toFixed(1)).join("");
+  let s="";for(let v=0;v<=ym;v+=Math.ceil(ym/5))s+=`<path d="M44 ${Y(v)}H884" stroke="var(--line)"/><text x="36" y="${Y(v)+4}" text-anchor="end" font-size="11">${v}</text>`;
+  s+=`<path d="M44 ${Y(a.base)}H884" stroke="var(--ok)"/><path d="${path(e.zs.slice(from).map(o=>e.m+o.w))}" fill="none" stroke="var(--warn)" stroke-width="2" stroke-dasharray="5 4"/><path d="${path(e.zs.slice(from).map(o=>o.z))}" fill="none" stroke="var(--flow)" stroke-width="3"/>`+a.x.slice(from).map((v,i)=>`<circle cx="${X(i+from)}" cy="${Y(v)}" r="3.5" fill="var(--sand)"/>`).join("");
+  if(a.alarm&&e.al>=from)s+=`<path d="M${X(e.al)} 14V200" stroke="var(--bad)" stroke-width="2"/><text x="${X(e.al)-6}" y="24" text-anchor="end" font-size="13" style="fill:var(--bad)">Alarm</text>`;
+  s+=`<text x="60" y="224" font-size="11" style="fill:var(--sand)">● batch</text><text x="140" y="224" font-size="11" style="fill:var(--flow)">━ moving average</text><text x="280" y="224" font-size="11" style="fill:var(--warn)">┅ alarm line</text><text x="390" y="224" font-size="11" style="fill:var(--ok)">━ last tested value</text>`;$("chart").innerHTML=s}
+function startDrift(){ensureDrift();const a=D().drift;if(!a||a.on)return;a.on=true;a.msg=`Lot ${a.id}: the process changed. Organics are creeping up…`;update()}
+function tick(){for(const k in S){const d=S[k],a=d.drift;if(!a||(a.alarm&&a.after>=8)||(!a.on&&a.x.length>=80))continue;if(a.on)a.shift=Math.min(2.5,a.shift+.3);a.x.push(Math.max(0,a.base+a.shift+SD*gauss()));
+  if(a.alarm){a.after++;if(a.after>=8)a.msg=`<span class="pill bad">Lot ${a.id} on hold</span> Enough new batches to retest.`}
+  else if(a.on&&ewma(a).al>=0){a.alarm=true;const o=d.lots.find(x=>x.id===a.id);o.hold=true;a.msg=`<span class="pill bad">Drift alarm on lot ${a.id}</span> Lot held, passport suspended. Collecting batches for the retest…`;const cur=mat;mat=k;log("drift alarm",{lot:a.id});mat=cur;if(k===mat){update();continue}}
+  if(k===mat&&view==="watch")V.watch.paint()}}
+function retest(){const a=D().drift;if(!a||!a.alarm||a.after<8)return;const o=D().lots.find(x=>x.id===a.id),old=o.l,val=+(a.x.slice(-5).reduce((s,v)=>s+v)/5).toFixed(2);o.l=val;o.hold=false;D().pass=null;D().proof=null;D().terms=false;D().accepted=0;D().stage=0;D().batches=[];D().msg={};
+  const msg=`<span class="pill ok">Retested</span> Lot ${a.id} organics ${old}% → ${val}%. The blend is solved again. Old proof, terms and passport are void, and the trial ladder restarts.`;mix=optimise();D().drift={...series(o),msg,keep:true};log("lot retested",{lot:o.id,loi_old:old,loi_new:val});update()}
+
+V.impact={build(){return head("Where the value goes","Figures for one year of this order. Rupee values are assumptions until pilot invoices exist.")+
+ `<div class="grid">${card("c12",`<div class="scroll"><svg id="sankey" viewBox="0 0 900 300" style="min-width:560px" role="img" aria-label="Flow of value"></svg></div>`)}${card("c12",`<div id="kpi" class="row" style="gap:36px"></div><p class="small mute">Virgin material replaced is not claimed. It needs a measured ratio of tonnes of virgin material replaced per tonne used. Truck emissions assume 0.1 kg CO₂ per tonne-km, and net CO₂ benefit is not claimed without a life-cycle study.</p>`)}
+ ${card("c4",`<h3>Road sub-base</h3><p class="mute">CSIR-CRRI and the Institute of Indian Foundrymen have agreed to work on foundry sand for roads. A pilot partner to approach, not yet ours.</p>`)}${card("c4",`<h3>Construction demand</h3><p class="mute">The C&amp;D Waste Management Rules 2025 set recycled-content shares for construction. These apply to construction and demolition waste, so they signal demand habits, not demand for this sand.</p>`)}${card("c4",`<h3>Data that compounds</h3><p class="mute">Each passport records which material worked in which use. Over many pilots this can rank matches before a test is bought.</p>`)}</div>`},
+ init(){},
+ paint(){const m=money(),q=mix.q,ok=m.gain>0&&q,buyer=ok?(m.ceil-m.price)*q:0,found=ok?(m.price-m.floor)*q:0,haul=(m.fr+m.store)*q,pr=m.proofTotal,other=(m.proc+m.risk)*q,total=(m.V+m.disp)*q||1;
+  const out=[["Buyer keeps",buyer,"var(--ok)"],["Foundry gains",found,"var(--sand)"],["Trucking and monsoon",haul,"var(--flow)"],["Processing and risk",other,"#7a5cd6"],["Proof and passport",pr,"var(--hot)"]],used=out.reduce((a,o)=>a+o[1],0)||1,H=230;let ly=40,ry=14,s=`<rect x="160" y="40" width="22" height="${H}" rx="5" fill="var(--navy)"/><text x="150" y="${40+H/2}" text-anchor="end" font-size="13">Virgin cost and</text><text x="150" y="${58+H/2}" text-anchor="end" font-size="13">dumping avoided</text><text x="150" y="${78+H/2}" text-anchor="end" font-size="13" font-weight="600">${rs(total)}</text>`;
+  out.forEach(o=>{const h=Math.max(2,o[1]/used*H),ly2=ly+h/2,ry2=ry+h/2;s+=`<path d="M182 ${ly2}C420 ${ly2} 420 ${ry2} 660 ${ry2}" fill="none" stroke="${o[2]}" stroke-width="${h}" opacity=".35"/><path d="M182 ${ly2}C420 ${ly2} 420 ${ry2} 660 ${ry2}" fill="none" stroke="${o[2]}" stroke-width="3" class="flow"/><rect x="660" y="${ry}" width="16" height="${h}" rx="3" fill="${o[2]}"/><text x="686" y="${ry2+5}" font-size="13">${o[0]} ${rs(o[1])}</text>`;ly+=h;ry+=Math.max(h,18)+12});
+  $("sankey").setAttribute("viewBox",`0 0 900 ${Math.max(300,ry+10)}`);$("sankey").innerHTML=ok?s:'<text x="20" y="40">No profitable deal at these values.</text>';
+  const k=(n,v)=>`<div><div class="small mute">${n}</div><div class="big">${v}</div></div>`;
+  $("kpi").innerHTML=k("Matched a year",num(q)+" t")+k("Accepted in demo",num(D().accepted)+" t")+k("Truck CO₂ added a year",(q*mix.d*.1/1000).toFixed(1)+" t")+k("Real loads so far","0 t")}};
+
+V.why={build(){const row=(a,b,c,go)=>`<tr><td style="white-space:normal">${a}</td><td style="white-space:normal">${b}</td><td style="white-space:normal">${c}</td><td><button data-go="${go}">See it</button></td></tr>`;
+ return head("From user concerns to features","Team interview notes, paraphrased. Dates, organisations and consent are still to be logged, so treat them as unverified.")+
+ card("scroll",`<table><tr><th>Concern</th><th>From</th><th>What the product does</th><th></th></tr>${row("We may pay for testing and find no buyer","Foundry","Buyer posts a conditional order before any test","demand")}${row("Start with a small controlled trial","Buyer","20 t, then 200 t, then supply","ship")}${row("Give batch-wise reports before dispatch","Buyer","No passing report, no truck","ship")}${row("Who carries rejected loads and transport?","Foundry","Written liability terms and a second home","deal")}${row("Bad material could damage our product","Buyer","Trial mix, passport, drift watch. Product loss is still uninsured","watch")}${row("Need size, fines, moisture, LOI, chemistry, leachate","Buyer","All in the specification and test path","proof")}${row("Need regulatory clearance","Buyer","Rules screen that flags the blending question","rules")}${row("Cheaper alone is not enough","Buyer","Price is agreed only after proof","deal")}</table>`)+
+ `<div class="grid" style="margin-top:14px">${card("c12 scroll",`<h3>Published lab data on used foundry sand <span class="tag">NOT OUR LAB REPORT</span></h3><table><tr><th>Study</th><th>What it reports</th><th>What it does not show</th></tr><tr><td style="white-space:normal"><a href="https://www.envirobiotechjournals.com/EEC/vol28issue422/EEC-41.pdf" target="_blank" rel="noopener" style="color:inherit">Waman and others, 2022</a><br>24 samples, Kolhapur and Pune area</td><td style="white-space:normal">pH 7.50 to 8.40. Moisture 0.15 to 2.15%. As, Cd and Hg below detection limits. Authors call it non-hazardous.</td><td style="white-space:normal">No leachate test, LOI or sieve grading. Studied for soil use, not our use.</td></tr><tr><td style="white-space:normal"><a href="https://www.mdpi.com/2071-1050/13/22/12881" target="_blank" rel="noopener" style="color:inherit">Paul and others, 2021</a><br>One resin-bonded sand, study in France</td><td style="white-space:normal">LOI 1.6%. Fines about 3%. Concrete with 30% replacement reached C30/37.</td><td style="white-space:normal">A different sand type from clay-bonded green sand, and a different test setting.</td></tr></table>`)}${card("c4",`<h3>Backed by published work</h3><p>Foundry sand has been studied in flowable fill and concrete. Two studies are summarised above.</p>`)}${card("c4",`<h3>Assumed or simulated</h3><p>Prices, freight, test fees, pass rates, moisture, lot names and every lab result here.</p>`)}${card("c4",`<h3>Next proof to get</h3><p>One signed buyer intent, three real lot reports, one lab quote and one written SPCB answer on blending.</p>`)}</div>`},init(){},paint(){}};
+
+/* ---------- chat listing mock-up ---------- */
+const ASK={en:["How many tonnes of sand do you have?","How far is your plant from the buyer, in km?","Which metal do you cast?"],
+ hi:["आपके पास कितने टन रेत है?","आपका प्लांट खरीदार से कितने किलोमीटर दूर है?","आप कौन-सी धातु ढालते हैं?"]};
+function chatPaint(){const box=$("chatBox");if(!box)return;if(mat!=="sand"){box.innerHTML="";return}const c=D().chat,h=c.hi,q=ASK[h?"hi":"en"];
+  const opts=[["300","500","800"],["15","30","60"],h?["लोहा","एल्युमिनियम"]:["Iron","Aluminium"]];
+  let html=`<div style="max-width:460px;margin-bottom:14px"><div class="row" style="justify-content:space-between"><h3>${h?"चैट से माल दर्ज करें":"List by chat"} <span class="tag prop">MOCK-UP</span></h3><button id="lang">${h?"English":"हिंदी"}</button></div><p class="small mute">${h?"यह केवल नमूना है। किसी मैसेजिंग ऐप से जुड़ा नहीं है।":"A sample of the flow. It is not connected to any messaging app."}</p>`;
+  for(let i=0;i<=Math.min(c.step,2);i++){html+=`<div class="msg pop">${q[i]}</div>`;if(c.a[i]!==undefined)html+=`<div class="msg me">${i===2?opts[2][c.a[i]]:c.a[i]}</div>`}
+  html+=c.step<3?`<div class="row">${opts[c.step].map((o,i)=>`<button data-a="${c.step===2?i:o}">${o}</button>`).join("")}</div>`:`<div class="msg pop">${h?"धन्यवाद। आपका माल दर्ज हो गया है। अब लैब जाँच ज़रूरी है।":"Thank you. Your lot is listed. A lab report is needed next."}</div><button id="again">${h?"नया माल":"List another"}</button>`;
+  box.innerHTML=html+"</div>";
+  $("lang").onclick=()=>{c.hi=!c.hi;chatPaint()};if($("again"))$("again").onclick=()=>{c.step=0;c.a=[];chatPaint()};
+  box.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{c.a[c.step]=+b.dataset.a;c.step++;
+    if(c.step===3&&D().lots.length<7){const id=String.fromCharCode(80+D().lots.length);D().lots.push(lot(id,"Chat listing "+id,c.a[0],c.a[1],4,2,4,c.a[2]===0,false,false));update()}else chatPaint()})}
+
+/* ---------- exchange: every lot goes to the best use it qualifies for ---------- */
+const OTHERS={sand:[["Paver and brick maker",650,7,20,8,600],["Road sub-base contractor",450,12,25,10,2000]],
+              ash:[["Cement blender",600,5,50,6,700],["Embankment fill project",300,12,60,12,3000]]};
+function allocate(walk){const d=D(),s=d.spec,used=Object.fromEntries(mix.parts.map(p=>[p[0].id,p[1]]));
+  const buyers=[{n:M().buyer,v:d.price.vp,l:s.lmax,f:s.fmax,m:s.mmax,cap:s.need,got:walk?0:mix.q,main:true},...OTHERS[mat].map(o=>({n:o[0],v:o[1],l:o[2],f:o[3],m:o[4],cap:o[5],got:0}))];
+  const net=(o,b)=>b.v-o.d*d.rate*(d.back?.65:1)/(1-o.m/100)-M().proc-30+d.price.dc;
+  const flows=walk?[]:mix.parts.map(p=>({o:p[0],b:buyers[0],t:p[1],net:net(p[0],buyers[0])}));
+  const left=new Map(d.lots.filter(o=>o.ver&&o.le&&o.fe&&!o.hold).map(o=>[o,o.t-(walk?0:used[o.id]||0)]));
+  const pairs=[];for(const o of left.keys())for(const b of buyers.slice(1))if(o.l<=b.l&&o.f<=b.f&&o.m<=b.m&&net(o,b)>0)pairs.push({o,b,net:net(o,b)});
+  pairs.sort((a,b)=>b.net-a.net).forEach(p=>{const t=Math.min(left.get(p.o),p.b.cap-p.b.got);if(t>0){left.set(p.o,left.get(p.o)-t);p.b.got+=t;flows.push({...p,t})}});
+  return{buyers,flows,left};
+}
+V.exchange={build(){return head("One exchange, many buyers","Each lot goes to the highest-value use it can meet. If one buyer says no, the lot is offered to the next. Other buyers, their limits and prices are invented.")+
+ `<div class="grid">${card("c12",`<label class="chk"><input type="checkbox" id="walk" ${D().walk?"checked":""}><b>What if the ${M().buyer.toLowerCase()} walks away?</b></label><div class="scroll"><svg id="ex" viewBox="0 0 900 360" style="min-width:600px" role="img" aria-label="Lots flowing to several buyers"></svg></div><p id="exMsg" aria-live="polite"></p>`)}${card("c12 scroll",`<table id="exT"></table><p class="small mute">Value per tonne = virgin material replaced, plus disposal avoided, minus freight, processing and risk. Test costs are not included. Every new use needs its own proof and permission, so these are leads, not sales.</p>`)}</div>`},
+ init(){$("walk").onchange=e=>{D().walk=e.target.checked;update()}},
+ paint(){const A=allocate(D().walk),L=D().lots,H=360,ly=i=>H/L.length*(i+.5),by=i=>60+i*120;let s="";
+  A.flows.forEach(fl=>{const i=L.indexOf(fl.o),j=A.buyers.indexOf(fl.b),p=`M200 ${ly(i)}C440 ${ly(i)} 440 ${by(j)} 660 ${by(j)}`;s+=`<path d="${p}" fill="none" stroke="${COL[i%7]}" stroke-width="${3+fl.t/70}" opacity=".35"/><path d="${p}" fill="none" stroke="${COL[i%7]}" stroke-width="3" class="flow"/>`});
+  L.forEach((o,i)=>s+=`<circle cx="200" cy="${ly(i)}" r="9" fill="${COL[i%7]}"/><text x="182" y="${ly(i)}" text-anchor="end" font-size="13">${esc(o.name)}</text><text x="182" y="${ly(i)+15}" text-anchor="end" font-size="11" style="fill:var(--mute)">${!o.fe?"out of scope":!o.ver?"needs lab report":o.hold?"on hold":num(A.left.get(o)||0)+" t unplaced"}</text>`);
+  A.buyers.forEach((b,j)=>s+=`<rect x="660" y="${by(j)-32}" width="220" height="64" rx="12" fill="var(--field)" stroke="var(--${b.got?"ok":"line"})" stroke-width="2"/><text x="674" y="${by(j)-6}" font-size="13">${b.n}</text><text x="674" y="${by(j)+14}" font-size="12" style="fill:var(--mute)">${num(b.got)} of ${num(b.cap)} t · LOI ≤ ${b.l}%</text>`);
+  $("ex").innerHTML=s;const placed=A.flows.reduce((a,f)=>a+f.t,0),other=A.flows.filter(f=>!f.b.main).reduce((a,f)=>a+f.t,0);
+  $("exMsg").innerHTML=D().walk?`<span class="pill ok">${num(placed)} t still has a lead</span> The lots are re-offered to other buyers.`:`<span class="pill ok">${num(placed)} t placed</span> Of this, ${num(other)} t would have had no buyer with a single order.`;
+  $("exT").innerHTML=`<tr><th>Lot</th><th>Best use</th><th class="n">Tonnes</th><th class="n">Value /t</th></tr>`+(A.flows.map(f=>`<tr><td>${esc(f.o.name)}</td><td>${f.b.n}</td><td class="n">${num(f.t)}</td><td class="n">${rs(f.net)}</td></tr>`).join("")||'<tr><td colspan="4" class="mute">No lot qualifies.</td></tr>')}};
+
+/* ---------- logistics ---------- */
+const CARRIERS=[["Local tipper pool",6,false,"Covered"],["Return-load operator",7.5,true,"Covered"],["Open-truck operator",5,false,"Open, loads can get wet"]];
+const MN=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+V.logistics={build(){return head("Trucks, calendar and monsoon","Pick a transporter and see the year of deliveries. Quotes are invented until real transporters respond.")+
+ `<div class="grid">${card("c12",`<h3>Transporter quotes <span class="tag">ASSUMED</span></h3><div id="quotes" class="row" style="align-items:stretch;margin-top:8px"></div>`)}
+ ${card("c8",`<h3>12-month delivery plan</h3><div class="scroll"><svg id="cal" viewBox="0 0 700 230" style="min-width:520px" role="img" aria-label="Truck trips per month"></svg></div><button class="go" id="book">Book the trial truck (simulated)</button> <span id="bk" class="small"></span>`)}
+ ${card("c4",`<h3>Monsoon, June to September</h3><label for="rain">Plan</label><select id="rain"><option value="store">Covered storage at ₹40/t</option><option value="haul">Keep hauling in the rain</option></select><p id="rainMsg"></p>`)}</div>`},
+ init(){$("rain").value=D().rain;$("rain").onchange=e=>{D().rain=e.target.value;update()};$("book").onclick=()=>{D().booked=true;log("trial truck booked (simulated)",{carrier:CARRIERS[D().carrier][0]});update()}},
+ paint(){const d=D(),m=money(),wet=1/(1-mix.m/100);
+  $("quotes").innerHTML=CARRIERS.map((c,i)=>{const eff=c[1]*(c[2]?.65:1),on=d.rate===c[1]&&d.back===c[2]&&d.carrier===i;return`<div style="flex:1 1 200px;border:2px solid var(--${on?"hot":"line"});border-radius:12px;padding:12px"><h3>${c[0]}</h3><div class="big">₹${eff.toFixed(1)}</div><div class="small mute">per tonne-km${c[2]?", with a return load":""} · ${c[3]}</div><p class="small">${rs(mix.d*eff*wet)} per dry tonne</p><button data-c="${i}" ${on?"disabled":""}>${on?"Selected":"Choose"}</button></div>`}).join("");
+  $("quotes").querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{d.carrier=+b.dataset.c;const c=CARRIERS[d.carrier];d.rate=c[1];d.back=c[2];d.booked=false;update()});
+  const t=plan(mix.q),trips=t.map(x=>Math.ceil(x*wet/20)),top=Math.max(...trips,1);
+  $("cal").innerHTML=trips.map((n,i)=>{const x=20+i*56,h=n/top*150,r=MONSOON.includes(i);return`${r?`<rect x="${x-6}" y="10" width="56" height="190" fill="var(--flow)" opacity=".12"/>`:""}<rect x="${x}" y="${180-h}" width="44" height="${h}" rx="5" fill="var(--${i===1?"hot":i===2?"sand":"ok"})"/><text x="${x+22}" y="${174-h}" text-anchor="middle" font-size="12">${n||(i===0?"proof":"")}</text><text x="${x+22}" y="198" text-anchor="middle" font-size="12">${MN[i]}</text>`}).join("")+`<text x="20" y="222" font-size="11" style="fill:var(--mute)">${num(trips.reduce((a,x)=>a+x,0))} trips of 20 t a year. Blue months are monsoon.</text>`;
+  const c=CARRIERS[d.carrier];
+  $("rainMsg").innerHTML=(d.rain==="store"?`Adds about <b>${rs(m.store)}/t</b> averaged over the year.`:mix.m+3>d.spec.mmax?`<span class="pill bad">Risk</span> Rain could take moisture to about ${(mix.m+3).toFixed(1)}%, above the buyer's ${d.spec.mmax}% limit.`:`Moisture stays within the limit on an assumed 3-point rise.`)+(c[3].startsWith("Open")?' <span class="pill bad">Open trucks</span> The wet-load clause would be hard to meet.':"");
+  $("book").disabled=d.booked||!passLive();$("bk").textContent=d.booked?"Booked.":passLive()?"":"Needs a valid passport first."}};
+
+/* ---------- cash timeline ---------- */
+V.cash={build(){return head("Who is out of pocket, and until when","Cumulative cash for one year of this order. Proof money goes out before any sand moves.")+
+ `<div class="grid">${card("c12",`<div class="scroll"><svg id="cf" viewBox="0 0 800 300" style="min-width:560px" role="img" aria-label="Cumulative cash of foundries and buyer"></svg></div><div id="cfK" class="row" style="gap:36px"></div>`)}${card("c12",`<p id="cfN"></p><p class="small mute">The buyer pays the price, freight and processing. The foundry's gain includes disposal cost it no longer pays, which is a saving rather than money received. Platform listing fees are not included here.</p>`)}</div>`},
+ init(){},
+ paint(){if(!mix.q){$("cfN").textContent="Match some material first.";return}const c=cash(),m=money(),all=[...c.F,...c.B,0],lo=Math.min(...all),hi=Math.max(...all),X=i=>70+i*63,Y=v=>260-(v-lo)/(hi-lo||1)*230;
+  const line=(a,col)=>`<path d="${a.map((v,i)=>(i?"L":"M")+X(i)+" "+Y(v)).join("")}" fill="none" stroke="var(--${col})" stroke-width="4"/>`+a.map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v)}" r="4" fill="var(--${col})"/>`).join("");
+  $("cf").innerHTML=`<path d="M70 ${Y(0)}H763" stroke="var(--mute)" stroke-dasharray="5 4"/><text x="62" y="${Y(0)+4}" text-anchor="end" font-size="11">₹0</text><text x="62" y="${Y(hi)+4}" text-anchor="end" font-size="11">${rs(hi)}</text><text x="62" y="${Y(lo)+4}" text-anchor="end" font-size="11">${lo<0?rs(lo):""}</text>`+MN.map((n,i)=>`<text x="${X(i)}" y="282" text-anchor="middle" font-size="11">${n}</text>`).join("")+line(c.F,"sand")+line(c.B,"ok")+`<text x="80" y="18" font-size="12" style="fill:var(--sand)">━ Foundries</text><text x="180" y="18" font-size="12" style="fill:var(--ok)">━ Buyer</text>`;
+  const rec=a=>{const i=a.findIndex((v,i)=>a.slice(i).every(x=>x>=0));return i<0?"Not in year one":MN[i]},k=(n,v)=>`<div><div class="small mute">${n}</div><div class="big">${v}</div></div>`;
+  $("cfK").innerHTML=k("Foundries' deepest gap",rs(Math.min(0,...c.F)))+k("Foundries recover",rec(c.F))+k("Buyer's deepest gap",rs(Math.min(0,...c.B)))+k("Buyer recovers",rec(c.B));
+  $("cfN").innerHTML=`<b>If testing fails in January,</b> the foundries lose up to ${rs(c.fAdv)} and the buyer up to ${rs(c.bAdv)}. The trial truck alone brings in ${rs((m.price+m.disp)*c.t[1])} of foundry gain, so the deal only works if it continues past the trial.`}};
+
+/* ---------- platform business model ---------- */
+V.business={build(){const b=D().biz;return head("How Samanvay makes money","Per deal per year. Fees follow the deck. Costs are placeholders to replace with real ones.")+
+ `<div class="grid">${card("c4",slider("list","Listing fee ₹ per stream per month",0,10000,500,b.list)+slider("succ","Success fee on trade value",0,5,.5,b.succ,"%")+slider("serve","Cost to serve one deal ₹",0,150000,5000,b.serve)+slider("fixed","Team and fixed costs ₹ a year",500000,10000000,100000,b.fixed))}${card("c8",`<div id="bzK" class="row" style="gap:32px"></div><svg id="bz" viewBox="0 0 700 250" role="img" aria-label="Break-even chart"></svg><p id="bzN"></p>`)}</div>`},
+ init(){for(const k of ["list","succ","serve","fixed"])bind(k,v=>D().biz[k]=v,k==="succ"?"%":"")},
+ paint(){const b=D().biz,m=money(),n=mix.parts.length,q=mix.q,list=b.list*12*n,succ=b.succ/100*Math.max(0,m.price)*q,rev=q?30000+list+succ:0,con=rev-b.serve,be=con>0?Math.ceil(b.fixed/con):Infinity;
+  const k=(t,v,c="ink")=>`<div><div class="small mute">${t}</div><div class="big" style="color:var(--${c})">${v}</div></div>`;
+  $("bzK").innerHTML=k("Revenue per deal",rs(rev))+k("Margin per deal",rs(con),con>0?"ok":"bad")+k("Deals to break even",isFinite(be)?num(be):"Never",isFinite(be)?"warn":"bad");
+  const N=isFinite(be)?Math.max(10,Math.ceil(be*1.6)):100,top=Math.max(b.fixed+b.serve*N,rev*N,1),X=i=>60+i/N*620,Y=v=>220-v/top*200;
+  $("bz").innerHTML=`<path d="M60 220H680M60 20V220" stroke="var(--line)"/><path d="M${X(0)} ${Y(0)}L${X(N)} ${Y(rev*N)}" stroke="var(--ok)" stroke-width="4"/><path d="M${X(0)} ${Y(b.fixed)}L${X(N)} ${Y(b.fixed+b.serve*N)}" stroke="var(--bad)" stroke-width="4"/>${isFinite(be)?`<circle cx="${X(b.fixed/con)}" cy="${Y(rev*b.fixed/con)}" r="8" fill="var(--warn)"/>`:""}<text x="70" y="30" font-size="12" style="fill:var(--ok)">━ Revenue</text><text x="170" y="30" font-size="12" style="fill:var(--bad)">━ Cost</text><text x="680" y="240" text-anchor="end" font-size="11">${N} deals a year</text><text x="60" y="240" font-size="11">0</text>`;
+  const gain=m.gain*q,charges=list+succ;
+  $("bzN").innerHTML=q&&m.gain>0?`Listing and success fees of ${rs(charges)} come out of the ${rs(gain)} a year that foundries and buyer gain, leaving them <b style="color:var(--${gain>charges?"ok":"bad"})">${rs(gain-charges)}</b>. The ₹30,000 passport fee is already inside the proof cost. The success fee is small because sand is cheap.`:"No profitable deal at these values."}};
+
+/* ---------- role view ---------- */
+function rolePaint(){const box=$("roleBox"),r=$("role").value;box.hidden=r==="all";if(r==="all")return;
+  const m=money(),c=cash(),n=mix.parts.length,q=mix.q,g=gates().find(x=>!x[1]);
+  const x={f:["Foundry",`${rs(c.fAdv)} for samples and material tests, repaid by the buyer`,"A failed test, or a load that does not match its report",m.gain>0&&q?`${rs((m.price+m.disp)*q)} a year in sales and avoided disposal`:"No profitable deal yet"],
+    b:["Buyer",`${rs(c.bAdv)} for trial mix and leachate, then price, freight and processing`,"Damage to its own product after acceptance, not yet insured",m.gain>0&&q?`${rs((m.ceil-m.price)*q)} a year cheaper than virgin material`:"No saving yet"],
+    l:["Lab","Its own testing time","A wrong report, with liability capped by contract",`${rs(q?n*25500+(n>1?25500:0)+n*4500:0)} of testing and sampling on this order`]}[r];
+  box.innerHTML=`<h3>${x[0]}'s view of this deal</h3><div class="grid" style="margin-top:8px">${[["You pay",x[1]],["You risk",x[2]],["You get",x[3]]].map(a=>`<div class="c4"><div class="small mute">${a[0]}</div>${a[1]}</div>`).join("")}</div><p class="small">${g?`Next open gate: <b>${g[0]}</b> <button data-go="${g[2]}">Go</button>`:"Every gate is green."}</p>`}
+
+/* ---------- shell ---------- */
+function paintShell(){const g=gates();
+  const btn=(k,n,i)=>{const gt=g.find(x=>x[2]===k),done=gt&&gt[1];return`<button data-go="${k}" class="${view===k?"on":""} ${done?"done":""}" ${view===k?'aria-current="page"':""}>${i||done?`<b>${done?"✓":i}</b>`:""}${n}</button>`};
+  $("nav").innerHTML=FLOW.map(([k,n],i)=>btn(k,n,i+1)).join("")+'<span class="sep">The bigger picture</span>'+MORE.map(([k,n])=>btn(k,n)).join("");
+  const sus=D().pass&&!passLive();
+  $("gates").innerHTML=g.map((x,i)=>{const c=x[1]?"ok":(i===5&&sus)||(i===3&&rules().s==="bad")?"bad":"";return`<div class="gate ${c}"><i>${x[1]?"✓":c?"!":""}</i>${x[0]}</div>`}).join("");
+  $("tAcc").textContent=num(D().accepted)+" t"}
+function update(){mix=optimise();paintShell();rolePaint();V[view].paint()}
+function show(k,scroll=true){view=k;mix=optimise();$("main").innerHTML=`<div class="view">${V[k].build()}</div>`;V[k].init();update();
+  const on=$("nav").querySelector(".on");if(on)$("nav").scrollLeft=on.offsetLeft-60;if(scroll&&scrollY>120)scrollTo({top:0})}
+function setMat(k){if(busy||auto&&k===mat)return;mat=k;$("mSand").classList.toggle("on",k==="sand");$("mAsh").classList.toggle("on",k==="ash");show(view)}
+function reset(){epoch++;busy=false;chain=[];snap=null;anchor={n:0,h:"0".repeat(64)};S={sand:fresh("sand"),ash:fresh("ash")};mat="sand";$("mSand").classList.add("on");$("mAsh").classList.remove("on");show("demand")}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b)show(b.dataset.go)});
+$("mSand").onclick=()=>{if(!auto)setMat("sand")};$("mAsh").onclick=()=>{if(!auto)setMat("ash")};
+$("reset").onclick=()=>{stopAuto();reset()};$("role").onchange=update;
+
+/* ---------- guided demo ---------- */
+let run=0;
+function stopAuto(){run++;auto=false;$("cap").hidden=true;$("auto").disabled=false}
+$("stop").onclick=stopAuto;
+async function guided(){
+  reset();const me=++run;auto=true;$("auto").disabled=true;$("cap").hidden=false;const pace=window.PACE||1;
+  const step=async(view_,text,act,wait=2600)=>{if(me!==run)throw 0;show(view_);$("capText").textContent=text;await sleep(900*pace);if(me!==run)throw 0;if(act)await act();await sleep(wait*pace)};
+  try{
+    await step("demand","A foundry's biggest fear is testing sand nobody buys. So the buyer goes first.",()=>post());
+    await step("match","Lot A is too dirty alone. Blended with cleaner lots, it earns a place.",null,3200);
+    await step("proof","The test most likely to fail per rupee runs first, and testing stops at a fail.",()=>runProof());
+    await step("rules","Blending may count as processing. The screen says so and asks for the board's written view.",()=>$("simEv").click());
+    await step("deal","Price and liability are agreed before any truck moves.",()=>{D().liab=1;acceptTerms()},3200);
+    await step("exchange","The other lots and leftovers are offered to other buyers, so no lot depends on one order.",null,3000);
+    await step("logistics","A year of truck trips, with a plan for the monsoon.",null,3000);
+    await step("passport","A signed passport. The buyer can verify it at the gate.",()=>issue());
+    await step("ship","Start small: one 20 tonne trial truck, tested before it leaves.",()=>dispatch());
+    D().ship="wet";await step("ship","A bad day: the pilot lot arrives wet. It goes to a pre-cleared second home.",async()=>{$("ship").value="wet";await dispatch()},3400);
+    D().ship="clean";await step("watch","The supplier changes its binder. The alarm holds the lot and suspends the passport.",async()=>{startDrift();for(let i=0;i<80&&me===run&&!(D().drift.alarm&&D().drift.after>=8);i++)await sleep(500)},1800);
+    await step("watch","A retest puts the new value into the blend, and proof starts again.",()=>retest(),3200);
+    await step("cash","Proof money goes out first. This shows who carries it and when it comes back.",null,3200);
+    await step("business","What Samanvay earns, and how many deals it needs to break even.",null,3200);
+    await step("impact","Where each rupee goes. No real load has moved yet, and the screen says so.",null,4000);
+    await step("why","Each user concern maps to a feature. That is the case for Samanvay.",null,4000);
+  }catch(e){if(e!==0)console.error(e)}
+  if(me===run)stopAuto();
+}
+$("auto").onclick=guided;
+reset();setInterval(tick,700);
+</script>
+</body>
+</html>
